@@ -18,32 +18,27 @@ fi
 echo "==> Bumping version to ${VERSION}..."
 
 # 2. Versionsnummern in allen relevanten Dateien aktualisieren
-sed -i -E "s/^#define CUPTIME_VERSION \".*\"/#define CUPTIME_VERSION \"${VERSION}\"/" cuptime.h
+sed -i -E "s/^static constexpr char CUPTIME_VERSION\[\] = \".*\";/static constexpr char CUPTIME_VERSION[] = \"${VERSION}\";/" cuptime.h
 sed -i -E "s/^pkgver=.*/pkgver=${VERSION}/" arch/PKGBUILD
 sed -i -E "s/^pkgrel=.*/pkgrel=1/" arch/PKGBUILD
 sed -i -E "s/cuptime-[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz/cuptime-${VERSION}.tar.gz/g" make_tar_gz.sh .github/workflows/build.yml
 
-# 3. Sauberes Quellcode-Tarball bauen
+# 3. Sauberes Quellcode-Tarball bauen (mit passendem Ordnernamen cuptime-VERSION)
 make clean
 rm -rf arch/src arch/pkg arch/*.tar.* arch/*.pkg.tar.*
 tar --exclude='./arch/src' \
     --exclude='./arch/pkg' \
     --exclude='./arch/*.tar.*' \
     --exclude='./.git' \
-    --transform 's,^\.,cuptime,' \
+    --transform "s,^\.,cuptime-${VERSION}," \
     -czf "arch/cuptime-${VERSION}.tar.gz" .
 
 # 4. SHA256-Prüfsumme & .SRCINFO im arch/-Ordner aktualisieren
 (
     cd arch
-    if command -v updpkgsums >/dev/null 2>&1; then
-        updpkgsums
-    else
         SUM=$(sha256sum "cuptime-${VERSION}.tar.gz" | awk '{print $1}')
         sed -i -E "s/^sha256sums=\(.*\)/sha256sums=('${SUM}')/" PKGBUILD
-    fi
     makepkg --printsrcinfo > .SRCINFO
-    rm -f "cuptime-${VERSION}.tar.gz"
 )
 
 # 5. Git-Commit und annotierten Tag erstellen
@@ -54,5 +49,5 @@ git tag -a "${TAG}" -m "Release ${TAG}"
 echo ""
 echo "Done! Release ${TAG} is ready."
 echo "Next steps:"
-echo "  1. Push to GitHub:   git push origin master --tags"
-echo "  2. Build local pkg:  ./make_tar_gz.sh"
+echo "  1. Build & install local pkg:  cd arch && makepkg -si"
+echo "  2. Push to GitHub:             git push origin main --tags"

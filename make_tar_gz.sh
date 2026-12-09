@@ -1,5 +1,7 @@
 #!/bin/bash
-set -e
+set -euo pipefail
+
+VERSION="1.2.1"
 
 make clean
 rm -rf arch/src arch/pkg arch/cuptime-*.tar.gz arch/*.pkg.tar.*
@@ -8,8 +10,9 @@ tar --exclude='./arch/src' \
     --exclude='./arch/pkg' \
     --exclude='./arch/*.tar.*' \
     --exclude='./.git' \
-    --transform 's,^\.,cuptime,' \
-    -czf arch/cuptime-1.2.1.tar.gz .
+    --transform "s,^\.,cuptime-${VERSION}," \
+    -czf "arch/cuptime-${VERSION}.tar.gz" .
 
 cd arch
+updpkgsums
 makepkg -si
