@@ -84,12 +84,13 @@ jobs:
 
       - name: Package source & build Arch Linux package
         run: |
-          su builder -c "
+          su builder -c '
+            PKGVER=$(grep -E "^pkgver=" arch/PKGBUILD | cut -d= -f2)
             make clean
-            tar --exclude='./arch/src' --exclude='./arch/pkg' --exclude='./arch/*.tar.*' --exclude='./.git' --transform 's,^\.,cuptime-1.2.1,' -czf arch/cuptime-1.2.1.tar.gz .
-            cp arch/cuptime.sysusers arch/cuptime.tmpfiles arch/PKGBUILD arch/cuptime-1.2.1.tar.gz /tmp/
+            tar --exclude="./arch/src" --exclude="./arch/pkg" --exclude="./arch/*.tar.*" --exclude="./.git" --transform "s,^\.,cuptime-${PKGVER}," -czf "arch/cuptime-${PKGVER}.tar.gz" .
+            cp arch/cuptime.sysusers arch/cuptime.tmpfiles arch/PKGBUILD "arch/cuptime-${PKGVER}.tar.gz" /tmp/
             cd /tmp && makepkg -s --skipchecksums --noconfirm
-          "
+          '
 
       - name: Test package installation
         run: |

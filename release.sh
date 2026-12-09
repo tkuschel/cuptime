@@ -45,7 +45,7 @@ sed -i -E "s/^static constexpr char CUPTIME_VERSION\[\] = \".*\";/static constex
 sed -i -E "s/^pkgver=.*/pkgver=${VERSION}/" arch/PKGBUILD
 sed -i -E "s/^pkgrel=.*/pkgrel=1/" arch/PKGBUILD
 sed -i -E "s/^VERSION=\".*\"/VERSION=\"${VERSION}\"/" make_tar_gz.sh
-sed -i -E "s/cuptime-[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz/cuptime-${VERSION}.tar.gz/g" make_tar_gz.sh .github/workflows/build.yml
+# sed -i -E "s/cuptime-[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz/cuptime-${VERSION}.tar.gz/g" make_tar_gz.sh .github/workflows/build.yml
 
 # 3. Build a clean source tarball (with root directory cuptime-VERSION)
 make clean
@@ -66,7 +66,7 @@ tar --exclude='./arch/src' \
 )
 
 # 5. Create Git commit and annotated tag
-git add cuptime.h arch/PKGBUILD arch/.SRCINFO make_tar_gz.sh .github/workflows/build.yml
+git add cuptime.h arch/PKGBUILD arch/.SRCINFO make_tar_gz.sh
 git commit -m "Release ${TAG}"
 git tag -a "${TAG}" -m "Release ${TAG}"
 
