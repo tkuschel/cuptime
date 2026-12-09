@@ -1,0 +1,13 @@
+pkgbase = cuptime
+	pkgdesc = Fast, lightweight C replacement for tuptime
+	pkgver = 1.2.1
+	pkgrel = 1
+	url = https://github.com/tkuschel/cuptime
+	arch = x86_64
+	arch = aarch64
+	license = MIT
+	depends = sqlite
+	source = cuptime-1.2.1.tar.gz::https://github.com/tkuschel/cuptime/archive/refs/tags/v1.2.1.tar.gz
+	sha256sums = a0a76bb494c0dc70c025bcd7aa1154ac49f4ab7a23c576345fddc8faf14c3609
+
+pkgname = cuptime
