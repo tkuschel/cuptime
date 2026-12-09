@@ -1,0 +1,27 @@
+# Compiled C objects & binaries
+*.o
+*.a
+*.so
+cuptime
+
+# Editor & backup files
+*~
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Local test databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+
+# Arch Linux makepkg & release archives
+arch/src/
+arch/pkg/
+*.tar.gz
+*.tar.zst
+*.tar.xz
+*.pkg.tar.*
+*.zip

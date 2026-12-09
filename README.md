@@ -1,0 +1,132 @@
+# cuptime
+
+A fast, lightweight, zero-dependency* C replacement for [tuptime](https://github.com/rfmoz/tuptime) that tracks historical and statistical system uptime, shutdowns, and downtime on Linux.
+
+*\*Only links against standard `libc` and `libsqlite3`.*
+
+---
+
+## Performance Benchmark
+
+Because `cuptime` is written in pure C and reads kernel clocks (`CLOCK_BOOTTIME`, `CLOCK_MONOTONIC`, `/proc/stat`) alongside SQLite memory-mapped I/O directly without starting a Python interpreter, it executes **over 55x faster** and uses **80% less memory** than the Python original.
+
+Measured with [`hyperfine`](https://github.com/sharkdp/hyperfine) on a database with 540+ boot records:
+
+### Warm Cache (Interactive Terminal Usage, `--warmup 20`)
+
+| Metric | `tuptime` (Python 5.2.6) | `cuptime` (C17) | Improvement |
+| :--- | :---: | :---: | :---: |
+| **Mean Wall Time** | `63.5 ms ± 6.3 ms` | **`1.1 ms ± 0.2 ms`** | **55.6x faster (-98.2%)** |
+| **Min / Max Time** | `54.5 ms` … `84.6 ms` | **`0.8 ms` … `2.2 ms`** | Consistently sub-2ms |
+| **Peak Memory (RSS)** | `21.2 MiB ± 0.2 MiB` | **`4.1 MiB ± 0.2 MiB`** | **5.1x less (-80.5%)** |
+
+### Cold Cache (System Boot / Uncached I/O, `drop_caches`)
+
+| Metric | `tuptime` (Python 5.2.6) | `cuptime` (C17) | Improvement |
+| :--- | :---: | :---: | :---: |
+| **Mean Wall Time** | `136.5 ms ± 10.0 ms` | **`9.5 ms ± 0.8 ms`** | **14.3x faster (-93.0%)** |
+| **Min / Max Time** | `122.2 ms` … `150.6 ms` | **`9.0 ms` … `11.9 ms`** | Sub-12ms cold boot |
+| **Peak Memory (RSS)** | `20.9 MiB ± 0.3 MiB` | **`4.1 MiB ± 0.1 MiB`** | **5.1x less (-80.2%)** |
+
+---
+
+## Features
+
+- **100% SQLite Schema Compatible:** Uses the exact same database schema (`tuptime` table) as `tuptime` — migrate your existing history with a simple file copy.
+- **Compact Default Output:** Clean, concise summary designed for quick terminal checks or shell prompts.
+- **1:1 `tuptime` Compatibility Mode (`-c`):** Reproduces the exact output layout, rounding, and calculations of `tuptime`.
+- **Suspend & Sleep Tracking:** Distinguishes active running time (`CLOCK_MONOTONIC`) from total boot time (`CLOCK_BOOTTIME`) to calculate sleep duration.
+- **Crash Detection:** Automatically flags ungraceful shutdowns (power loss, kernel panic) as `BAD` on the next boot while preserving last-known timestamps for accurate downtime calculation.
+- **Unprivileged Live Reads:** Any user can run `cuptime` read-only without `sudo`; live session metrics are calculated on the fly from kernel clocks.
+
+---
+
+## Usage Examples
+
+### Compact Default View
+```text
+$ cuptime
+Startups:  542 (527 ok, 14 bad) since 2025-11-17 16:43:21
+Current:   2h 56m 45s (2h 56m 45s run, 0s sleep) since 2026-12-08 20:38:16
+Uptime:    35.79% (138d 05h 47m 24s) | avg 6h 07m 17s | max 2d 14h 48m 06s
+Downtime:  64.21% (248d 01h 04m 16s) | avg 11h 00m 14s | max 35d 16h 22m 48s
+```
+
+### `tuptime` Compatibility Mode (`-c`) & Custom Precision (`-e`)
+```bash
+# Exact tuptime-compatible summary
+cuptime -c
+
+# High-precision percentages (up to 12 decimal places)
+cuptime -e 12
+
+# Table view with power (running/sleeping) and kernel info
+cuptime -t -p -k
+```
+
+### CLI Options
+
+| Flag | Long Option | Description |
+| :--- | :--- | :--- |
+| `-c` | `--compat` | Output summary in 1:1 `tuptime`-compatible format |
+| `-t` | `--table` | Print all boot records as a formatted table |
+| `-l` | `--list` | Print all boot records as a detailed chronological list |
+| `-e <N>` | `--dec <N>` | Set decimal precision for percentages (`0`–`12`, default: `2`) |
+| `-s` | `--seconds` | Display all durations and timestamps as raw Unix seconds |
+| `-p` | `--power` | Include active (`running`) and `sleeping` time breakdown |
+| `-k` | `--kernel` | Include kernel and glibc version information |
+| `-b` | `--bootid` | Include kernel boot UUIDs |
+| `-f <path>` | `--file <path>` | Specify custom SQLite database path (default: `/var/lib/cuptime/cuptime.db`) |
+| `-x` | `--silent` | Update database silently without output (used by `systemd` timer) |
+| `-g` | `--graceful` | Record a clean shutdown (`endst = 1`) and exit |
+| `-v` | `--version` | Show version information |
+| `-h` | `--help` | Show help message |
+
+---
+
+## Building & Installation
+
+### Dependencies
+- C17 compiler (`gcc` or `clang`)
+- `make`
+- `sqlite` (`libsqlite3` headers and library)
+
+### Build from Source
+```bash
+make
+sudo make PREFIX=/usr install
+```
+
+### Arch Linux (`PKGBUILD`)
+An Arch Linux `PKGBUILD` along with `sysusers.d` and `tmpfiles.d` configurations is included in `arch/`:
+```bash
+./make_tar_gz.sh
+```
+This builds the package, creates the `cuptime` system user, sets up `/var/lib/cuptime`, and installs the `systemd` service and timer.
+
+---
+
+## Migrating from `tuptime`
+
+To keep all your historical boot records when switching from `tuptime` to `cuptime`:
+
+```bash
+# 1. Stop and disable the old tuptime units
+sudo systemctl disable --now tuptime.timer tuptime.service
+
+# 2. Copy your existing database
+sudo mkdir -p /var/lib/cuptime
+sudo cp -p /var/lib/tuptime/tuptime.db /var/lib/cuptime/cuptime.db
+sudo chown -R cuptime:cuptime /var/lib/cuptime
+sudo chmod 755 /var/lib/cuptime
+sudo chmod 644 /var/lib/cuptime/cuptime.db
+
+# 3. Enable and start cuptime
+sudo systemctl enable --now cuptime.service cuptime.timer
+```
+
+---
+
+## License
+
+MIT License

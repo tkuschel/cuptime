@@ -1,0 +1,60 @@
+.TH CUPTIME 1 "December 2026" "cuptime 1.2.1" "User Commands"
+.SH NAME
+cuptime \- fast, lightweight C (C23) historical system uptime tracker
+.SH SYNOPSIS
+.B cuptime
+[\fIOPTIONS\fR]
+.SH DESCRIPTION
+.B cuptime
+tracks historical and statistical system uptime, shutdown status, suspend/sleep duration, and downtime on Linux using an SQLite database compatible with
+.BR tuptime (1).
+.SH OPTIONS
+.TP
+.BR \-c ", " \-\-compat
+Output summary in 1:1
+.BR tuptime (1)
+compatible format.
+.TP
+.BR \-t ", " \-\-table
+Print all boot records as a formatted table.
+.TP
+.BR \-l ", " \-\-list
+Print all boot records as a detailed chronological list.
+.TP
+.BR \-e ", " \-\-dec " \fIN\fR"
+Set decimal precision for percentage values (0 to 12, default: 2).
+.TP
+.BR \-s ", " \-\-seconds
+Display all durations and timestamps as raw Unix seconds.
+.TP
+.BR \-p ", " \-\-power
+Include active (running) and sleeping time breakdown.
+.TP
+.BR \-k ", " \-\-kernel
+Include kernel and glibc version information.
+.TP
+.BR \-b ", " \-\-bootid
+Include kernel boot UUIDs.
+.TP
+.BR \-f ", " \-\-file " \fIPATH\fR"
+Specify custom SQLite database path (default:
+.IR /var/lib/cuptime/cuptime.db ).
+.TP
+.BR \-x ", " \-\-silent
+Update database silently without output (used by systemd timer).
+.TP
+.BR \-g ", " \-\-graceful
+Record a clean shutdown (endst = 1) and exit.
+.TP
+.BR \-v ", " \-\-version
+Show version information and exit.
+.TP
+.BR \-h ", " \-\-help
+Show help message and exit.
+.SH FILES
+.TP
+.I /var/lib/cuptime/cuptime.db
+Default SQLite database storing historical boot records.
+.SH SEE ALSO
+.BR uptime (1),
+.BR tuptime (1)

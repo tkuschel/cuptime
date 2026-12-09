@@ -1,0 +1,12 @@
+[Unit]
+Description=Cuptime scheduled sync timer
+Documentation=man:cuptime(1)
+
+[Timer]
+OnBootSec=1min
+OnCalendar=*:0/5
+AccuracySec=15s
+Unit=cuptime-sync.service
+
+[Install]
+WantedBy=timers.target

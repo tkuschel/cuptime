@@ -1,0 +1,23 @@
+pkgname=cuptime
+pkgver=1.2.1
+pkgrel=1
+pkgdesc="Fast, lightweight C replacement for tuptime"
+arch=('x86_64' 'aarch64')
+url="https://github.com/tkuschel/cuptime"
+license=('MIT')
+depends=('sqlite')
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+    cd "$srcdir/${pkgname}-${pkgver}"
+    make
+}
+
+package() {
+    cd "$srcdir/${pkgname}-${pkgver}"
+    make DESTDIR="$pkgdir" PREFIX=/usr install
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 arch/cuptime.sysusers "$pkgdir/usr/lib/sysusers.d/cuptime.conf"
+    install -Dm644 arch/cuptime.tmpfiles "$pkgdir/usr/lib/tmpfiles.d/cuptime.conf"
+}

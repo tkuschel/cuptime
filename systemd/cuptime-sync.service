@@ -1,0 +1,23 @@
+[Unit]
+Description=Cuptime scheduled database sync
+Documentation=man:cuptime(1)
+Requires=cuptime.service
+After=cuptime.service
+
+[Service]
+Type=oneshot
+User=cuptime
+Group=cuptime
+StateDirectory=cuptime
+StateDirectoryMode=0755
+UMask=0022
+ExecStart=/usr/bin/cuptime -x
+
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX

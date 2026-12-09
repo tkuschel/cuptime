@@ -1,0 +1,88 @@
+name: Build & Test
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-ubuntu:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        compiler: [ gcc, clang ]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsqlite3-dev
+
+      - name: Compile with ${{ matrix.compiler }} (C23 strict warnings)
+        run: |
+          make CC=${{ matrix.compiler }} CFLAGS="-O2 -Wall -Wextra -Werror -pedantic -std=c23"
+
+      - name: Test database initialization & CLI flags
+        run: |
+          ./cuptime -v
+          ./cuptime -h
+          ./cuptime -x -f /tmp/test_cuptime.db
+          ./cuptime -f /tmp/test_cuptime.db
+          ./cuptime -c -e 6 -f /tmp/test_cuptime.db
+          ./cuptime -t -p -k -b -f /tmp/test_cuptime.db
+          ./cuptime -l -s -f /tmp/test_cuptime.db
+          ./cuptime -g -f /tmp/test_cuptime.db
+          rm -f /tmp/test_cuptime.db
+
+      - name: Test make install to staging directory
+        run: |
+          make DESTDIR=/tmp/stage PREFIX=/usr install
+          test -x /tmp/stage/usr/bin/cuptime
+          test -f /tmp/stage/usr/share/man/man1/cuptime.1
+          test -f /tmp/stage/usr/lib/systemd/system/cuptime.service
+          test -f /tmp/stage/usr/lib/systemd/system/cuptime-sync.service
+          test -f /tmp/stage/usr/lib/systemd/system/cuptime-sync.timer
+
+  build-archlinux:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Update system & install base-devel + sqlite
+        run: |
+          pacman -Syu --noconfirm --needed base-devel sqlite git
+
+      - name: Create unprivileged build user (makepkg forbids root)
+        run: |
+          useradd -m builder
+          echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+          chown -R builder:builder .
+
+      - name: Package source & build Arch Linux package
+        run: |
+          su builder -c "
+            make clean
+            tar --exclude='./arch/src' --exclude='./arch/pkg' --exclude='./arch/*.tar.*' --exclude='./.git' --transform 's,^\.,cuptime,' -czf arch/cuptime-1.2.0.tar.gz .
+            cp arch/cuptime.sysusers arch/cuptime.tmpfiles arch/PKGBUILD arch/cuptime-1.2.1.tar.gz /tmp/
+            cd /tmp && makepkg -s --noconfirm
+          "
+
+      - name: Test package installation
+        run: |
+          pacman -U --noconfirm /tmp/cuptime-*.pkg.tar.zst
+          cuptime -v
+
+      - name: Upload Arch Linux package artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: cuptime-archlinux-pkg
+          path: /tmp/cuptime-*.pkg.tar.zst
+          retention-days: 7

@@ -1,0 +1,28 @@
+[Unit]
+Description=Cuptime boot and shutdown tracker
+Documentation=man:cuptime(1)
+After=time-sync.target
+Wants=time-sync.target
+
+[Service]
+Type=oneshot
+User=cuptime
+Group=cuptime
+RemainAfterExit=true
+StateDirectory=cuptime
+StateDirectoryMode=0755
+UMask=0022
+ExecStart=/usr/bin/cuptime -x
+ExecStop=/usr/bin/cuptime -g
+
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
