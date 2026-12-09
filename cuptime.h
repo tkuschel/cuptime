@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-static constexpr char CUPTIME_VERSION[] = "1.2.3";
+static constexpr char CUPTIME_VERSION[] = "1.2.4";
 
 static constexpr char DEFAULT_DB[] = "/var/lib/cuptime/cuptime.db";
 static constexpr char BOOT_ID_PATH[] = "/proc/sys/kernel/random/boot_id";
