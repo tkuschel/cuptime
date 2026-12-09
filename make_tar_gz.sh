@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-VERSION="1.2.1"
+VERSION="1.2.3"
 
 make clean
 rm -rf arch/src arch/pkg arch/cuptime-*.tar.gz arch/*.pkg.tar.*

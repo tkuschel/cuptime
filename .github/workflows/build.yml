@@ -70,8 +70,8 @@ jobs:
         run: |
           su builder -c "
             make clean
-            tar --exclude='./arch/src' --exclude='./arch/pkg' --exclude='./arch/*.tar.*' --exclude='./.git' --transform 's,^\.,cuptime,' -czf arch/cuptime-1.2.2.tar.gz .
-            cp arch/cuptime.sysusers arch/cuptime.tmpfiles arch/PKGBUILD arch/cuptime-1.2.2.tar.gz /tmp/
+            tar --exclude='./arch/src' --exclude='./arch/pkg' --exclude='./arch/*.tar.*' --exclude='./.git' --transform 's,^\.,cuptime,' -czf arch/cuptime-1.2.3.tar.gz .
+            cp arch/cuptime.sysusers arch/cuptime.tmpfiles arch/PKGBUILD arch/cuptime-1.2.3.tar.gz /tmp/
             cd /tmp && makepkg -s --noconfirm
           "
 
