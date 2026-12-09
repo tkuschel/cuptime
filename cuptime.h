@@ -14,7 +14,7 @@ static constexpr char PROC_STAT_PATH[] = "/proc/stat";
 static constexpr int DEFAULT_DECIMALS = 2;
 static constexpr int MAX_DECIMALS = 12;
 static constexpr size_t BOOTID_LEN = 40;
-static constexpr size_t KERNEL_LEN = 128;
+static constexpr size_t KERNEL_LEN = 256;
 
 typedef struct {
 	int64_t startup;
