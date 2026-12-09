@@ -47,7 +47,7 @@ tar --exclude='./arch/src' \
 )
 
 # 5. Git-Commit und annotierten Tag erstellen
-git add cuptime.h arch/PKGBUILD arch/.SRCINFO .make_tar_gz.sh .github/workflows/build.yml
+git add cuptime.h arch/PKGBUILD arch/.SRCINFO make_tar_gz.sh .github/workflows/build.yml
 git commit -m "Release ${TAG}"
 git tag -a "${TAG}" -m "Release ${TAG}"
 
@@ -55,4 +55,4 @@ echo ""
 echo "Done! Release ${TAG} is ready."
 echo "Next steps:"
 echo "  1. Push to GitHub:   git push origin master --tags"
-echo "  2. Build local pkg:  ./.make_tar_gz.sh"
+echo "  2. Build local pkg:  ./make_tar_gz.sh"
