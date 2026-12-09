@@ -8,6 +8,6 @@ pkgbase = cuptime
 	license = MIT
 	depends = sqlite
 	source = cuptime-1.2.3.tar.gz::https://github.com/tkuschel/cuptime/releases/download/v1.2.3/cuptime-1.2.3.tar.gz
-	sha256sums = 50eca1df608577d432c1ff4e60d21601bc08acf6741692634420763d7ea52f6d
+	sha256sums = 2a84edd993b0880fd3f4125126e9a8c64ce718840647743eb63329500c085e8c
 
 pkgname = cuptime
