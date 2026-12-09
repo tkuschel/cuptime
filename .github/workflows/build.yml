@@ -7,6 +7,22 @@ on:
     branches: [ main, master ]
 
 jobs:
+  style-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Run Linux kernel checkpatch (warnings as errors)
+        run: |
+          mkdir -p /tmp/checkpatch
+          curl -fsSL https://raw.githubusercontent.com/torvalds/linux/master/scripts/checkpatch.pl -o /tmp/checkpatch/checkpatch.pl
+          curl -fsSL https://raw.githubusercontent.com/torvalds/linux/master/scripts/spelling.txt -o /tmp/checkpatch/spelling.txt
+          curl -fsSL https://raw.githubusercontent.com/torvalds/linux/master/scripts/const_structs.checkpatch -o /tmp/checkpatch/const_structs.checkpatch
+          chmod +x /tmp/checkpatch/checkpatch.pl
+          make check CHECKPATCH=/tmp/checkpatch/checkpatch.pl
+
   build-ubuntu:
     runs-on: ubuntu-latest
     strategy:
@@ -70,9 +86,9 @@ jobs:
         run: |
           su builder -c "
             make clean
-            tar --exclude='./arch/src' --exclude='./arch/pkg' --exclude='./arch/*.tar.*' --exclude='./.git' --transform 's,^\.,cuptime,' -czf arch/cuptime-1.2.3.tar.gz .
-            cp arch/cuptime.sysusers arch/cuptime.tmpfiles arch/PKGBUILD arch/cuptime-1.2.3.tar.gz /tmp/
-            cd /tmp && makepkg -s --noconfirm
+            tar --exclude='./arch/src' --exclude='./arch/pkg' --exclude='./arch/*.tar.*' --exclude='./.git' --transform 's,^\.,cuptime-1.2.1,' -czf arch/cuptime-1.2.1.tar.gz .
+            cp arch/cuptime.sysusers arch/cuptime.tmpfiles arch/PKGBUILD arch/cuptime-1.2.1.tar.gz /tmp/
+            cd /tmp && updpkgsums && makepkg -s --noconfirm
           "
 
       - name: Test package installation

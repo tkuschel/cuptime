@@ -1,7 +1,8 @@
+/* SPDX-License-Identifier: MIT */
 #ifndef CUPTIME_H
 #define CUPTIME_H
 
-#define _GNU_SOURCE
+#define _DEFAULT_SOURCE
 #include <stddef.h>
 #include <stdint.h>
 

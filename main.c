@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "cuptime.h"
 #include <errno.h>
 #include <getopt.h>
@@ -53,15 +54,24 @@ int main(int argc, char **argv)
 	};
 
 	int opt;
+
 	while ((opt = getopt_long(argc, argv, "ctle:spkbf:xgvh", long_opts, nullptr)) != -1) {
 		switch (opt) {
-		case 'c': opts.compat_mode = true; break;
-		case 't': opts.table_mode = true; break;
-		case 'l': opts.list_mode = true; break;
+		case 'c':
+			opts.compat_mode = true;
+			break;
+		case 't':
+			opts.table_mode = true;
+			break;
+		case 'l':
+			opts.list_mode = true;
+			break;
 		case 'e': {
 			char *endptr = nullptr;
+
 			errno = 0;
 			long val = strtol(optarg, &endptr, 10);
+
 			if (errno == ERANGE || *optarg == '\0' || *endptr != '\0' || val < 0 || val > MAX_DECIMALS) {
 				fprintf(stderr, "Invalid decimal value: %s (expected 0-%d)\n",
 					optarg, MAX_DECIMALS);
@@ -70,13 +80,27 @@ int main(int argc, char **argv)
 			opts.decimals = (int)val;
 			break;
 		}
-		case 's': opts.seconds_mode = true; break;
-		case 'p': opts.power_mode = true; break;
-		case 'k': opts.kernel_mode = true; break;
-		case 'b': opts.bootid_mode = true; break;
-		case 'f': db_path = optarg; break;
-		case 'x': silent_mode = true; break;
-		case 'g': graceful_mode = true; break;
+		case 's':
+			opts.seconds_mode = true;
+			break;
+		case 'p':
+			opts.power_mode = true;
+			break;
+		case 'k':
+			opts.kernel_mode = true;
+			break;
+		case 'b':
+			opts.bootid_mode = true;
+			break;
+		case 'f':
+			db_path = optarg;
+			break;
+		case 'x':
+			silent_mode = true;
+			break;
+		case 'g':
+			graceful_mode = true;
+			break;
 		case 'v':
 			printf("cuptime version %s\n", CUPTIME_VERSION);
 			return 0;
@@ -98,25 +122,23 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
-	if (silent_mode || graceful_mode) {
+	if (silent_mode || graceful_mode)
 		return db_sync_and_load(db_path, true, graceful_mode, nullptr, nullptr) != 0;
-	}
 
 	BootRecord *recs = nullptr;
 	size_t count = 0;
-	if (db_sync_and_load(db_path, false, false, &recs, &count) != 0) {
-		return 1;
-	}
 
-	if (opts.table_mode) {
+	if (db_sync_and_load(db_path, false, false, &recs, &count) != 0)
+		return 1;
+
+	if (opts.table_mode)
 		display_table(recs, count, &opts);
-	} else if (opts.list_mode) {
+	else if (opts.list_mode)
 		display_list(recs, count, &opts);
-	} else if (opts.compat_mode) {
+	else if (opts.compat_mode)
 		display_compat(recs, count, &opts);
-	} else {
+	else
 		display_compact(recs, count, &opts);
-	}
 
 	free(recs);
 	return 0;

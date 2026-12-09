@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "cuptime.h"
 #include <errno.h>
 #include <limits.h>
@@ -8,11 +9,11 @@
 #include <unistd.h>
 #include <sys/stat.h>
 #include <sys/utsname.h>
-#include <gnu/libc-version.h>
 #include <sqlite3.h>
 
 static constexpr int SQLITE_TIMEOUT_MS = 5000;
 static constexpr size_t INITIAL_CAP = 256;
+static constexpr size_t PROC_LINE_LEN = 256;
 
 typedef struct {
 	char bootid[BOOTID_LEN];
@@ -30,26 +31,29 @@ static int64_t round_timespec(const struct timespec *ts)
 static void read_boot_id(char *buf, size_t len)
 {
 	FILE *f = fopen(BOOT_ID_PATH, "r");
+
 	if (f == nullptr) {
 		snprintf(buf, len, "unknown");
 		return;
 	}
-	if (fgets(buf, (int)len, f) != nullptr) {
+	if (fgets(buf, (int)len, f) != nullptr)
 		buf[strcspn(buf, "\r\n")] = '\0';
-	} else {
+	else
 		snprintf(buf, len, "unknown");
-	}
+
 	fclose(f);
 }
 
 static int64_t read_proc_btime(void)
 {
 	FILE *f = fopen(PROC_STAT_PATH, "r");
-	if (f == nullptr) {
+
+	if (f == nullptr)
 		return 0;
-	}
-	char line[256];
+
+	char line[PROC_LINE_LEN];
 	int64_t btime = 0;
+
 	while (fgets(line, sizeof(line), f) != nullptr) {
 		if (strncmp(line, "btime ", 6) == 0) {
 			btime = strtoll(line + 6, nullptr, 10);
@@ -63,20 +67,21 @@ static int64_t read_proc_btime(void)
 static void read_kernel_info(char *buf, size_t len)
 {
 	struct utsname uts;
-	if (uname(&uts) == 0) {
-		snprintf(buf, len, "%s-%s-%s-with-glibc%s",
-			 uts.sysname, uts.release, uts.machine, gnu_get_libc_version());
-	} else {
+
+	if (uname(&uts) == 0)
+		snprintf(buf, len, "%s-%s-%s", uts.sysname, uts.release, uts.machine);
+	else
 		snprintf(buf, len, "unknown");
-	}
 }
 
 static LiveState collect_live_state(void)
 {
 	LiveState s = {0};
+
 	read_boot_id(s.bootid, sizeof(s.bootid));
 
 	struct timespec ts_boot = {0}, ts_mono = {0};
+
 	clock_gettime(CLOCK_BOOTTIME, &ts_boot);
 	clock_gettime(CLOCK_MONOTONIC, &ts_mono);
 
@@ -85,42 +90,54 @@ static LiveState collect_live_state(void)
 	s.slptime = (s.uptime > s.rntime) ? (s.uptime - s.rntime) : 0;
 
 	int64_t proc_bt = read_proc_btime();
-	if (proc_bt > 0) {
+
+	if (proc_bt > 0)
 		s.btime = proc_bt;
-	} else {
+	else
 		s.btime = (int64_t)time(nullptr) - s.uptime;
-	}
+
 	return s;
 }
 
 static int ensure_parent_dir(const char *filepath)
 {
+	static constexpr mode_t DIR_MODE = 0755;
+
 	char path[PATH_MAX];
 	int len = snprintf(path, sizeof(path), "%s", filepath);
+
 	if (len < 0 || (size_t)len >= sizeof(path)) {
 		errno = ENAMETOOLONG;
 		return -1;
 	}
 
-	char *last_slash = strrchr(path, '/');
-	if (last_slash == nullptr || last_slash == path) {
-		return 0;
-	}
-	*last_slash = '\0';
+	char *parent_end = strrchr(path, '/');
 
-	for (char *p = path + 1; *p != '\0'; p++) {
-		if (*p == '/') {
-			*p = '\0';
-			if (mkdir(path, 0755) != 0 && errno != EEXIST) {
+	if (parent_end == nullptr || parent_end == path)
+		return 0;
+
+	/* Fast path: try creating the immediate parent directory directly (only one sys call) */
+	*parent_end = '\0';
+	if (mkdir(path, DIR_MODE) == 0 || errno == EEXIST)
+		return 0;
+
+	if (errno != ENOENT)
+		return -1;
+
+	*parent_end = '/';
+
+	/* Slow path: create missing intermediate parent directories */
+	for (char *cursor = path + 1; cursor <= parent_end; cursor++) {
+		if (*cursor == '/') {
+			*cursor = '\0';
+			if (mkdir(path, DIR_MODE) != 0 && errno != EEXIST)
 				return -1;
-			}
-			*p = '/';
+
+			if (cursor < parent_end)
+				*cursor = '/';
 		}
 	}
 
-	if (mkdir(path, 0755) != 0 && errno != EEXIST) {
-		return -1;
-	}
 	return 0;
 }
 
@@ -138,18 +155,17 @@ static sqlite3 *open_database(const char *db_path, bool write_mode)
 	if (sqlite3_open_v2(db_path, &db, flags, nullptr) != SQLITE_OK) {
 		fprintf(stderr, "Error opening database %s: %s\n",
 			db_path, db != nullptr ? sqlite3_errmsg(db) : "out of memory");
-		if (db != nullptr) {
+		if (db != nullptr)
 			sqlite3_close(db);
-		}
+
 		return nullptr;
 	}
 
 	sqlite3_busy_timeout(db, SQLITE_TIMEOUT_MS);
 	sqlite3_exec(db, "PRAGMA temp_store = MEMORY;", nullptr, nullptr, nullptr);
-	if (write_mode) {
-		sqlite3_exec(db, "PRAGMA journal_mode = DELETE; PRAGMA synchronous = NORMAL;",
-				nullptr, nullptr, nullptr);
-	}
+	if (write_mode)
+		sqlite3_exec(db, "PRAGMA journal_mode = DELETE; PRAGMA synchronous = NORMAL;", nullptr, nullptr, nullptr);
+
 	return db;
 }
 
@@ -166,24 +182,23 @@ static int init_schema(sqlite3 *db)
 		"endst INTEGER, "
 		"downtime INTEGER, "
 		"kernel TEXT);";
+
 	return sqlite3_exec(db, schema_sql, nullptr, nullptr, nullptr);
 }
 
 static int perform_write_sync(sqlite3 *db, bool graceful, const LiveState *live)
 {
-	if (sqlite3_exec(db, "BEGIN IMMEDIATE;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+	if (sqlite3_exec(db, "BEGIN IMMEDIATE;", nullptr, nullptr, nullptr) != SQLITE_OK)
 		return -1;
-	}
 
 	if (init_schema(db) != SQLITE_OK) {
 		sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
 		return -1;
 	}
 
-	static constexpr char last_sql[] =
-		"SELECT rowid, bootid, btime, uptime, offbtime, endst "
-		"FROM tuptime ORDER BY rowid DESC LIMIT 1;";
+	static constexpr char last_sql[] = "SELECT rowid, bootid, btime, uptime, offbtime, endst FROM tuptime ORDER BY rowid DESC LIMIT 1;";
 	sqlite3_stmt *stmt = nullptr;
+
 	if (sqlite3_prepare_v2(db, last_sql, -1, &stmt, nullptr) != SQLITE_OK) {
 		sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
 		return -1;
@@ -198,6 +213,7 @@ static int perform_write_sync(sqlite3 *db, bool graceful, const LiveState *live)
 		has_last = true;
 		last_rowid = sqlite3_column_int64(stmt, 0);
 		const char *bid = (const char *)sqlite3_column_text(stmt, 1);
+
 		snprintf(last_bootid, sizeof(last_bootid), "%s", bid != nullptr ? bid : "");
 		last_btime = sqlite3_column_int64(stmt, 2);
 		last_uptime = sqlite3_column_int64(stmt, 3);
@@ -227,6 +243,7 @@ static int perform_write_sync(sqlite3 *db, bool graceful, const LiveState *live)
 		sqlite3_bind_int64(stmt, 7, last_rowid);
 
 		int rc = sqlite3_step(stmt);
+
 		sqlite3_finalize(stmt);
 		if (rc != SQLITE_DONE) {
 			sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
@@ -234,10 +251,11 @@ static int perform_write_sync(sqlite3 *db, bool graceful, const LiveState *live)
 		}
 	} else {
 		int64_t downtime = 0;
+
 		if (has_last) {
-			if (last_offbtime <= 0 && last_btime > 0) {
+			if (last_offbtime <= 0 && last_btime > 0)
 				last_offbtime = last_btime + last_uptime;
-			}
+
 			if (last_endst == -1) {
 				static constexpr char fix_sql[] =
 					"UPDATE tuptime SET endst = 0, offbtime = ? WHERE rowid = ?;";
@@ -249,14 +267,13 @@ static int perform_write_sync(sqlite3 *db, bool graceful, const LiveState *live)
 					stmt = nullptr;
 				}
 			}
-			if (last_offbtime > 0 && live->btime > last_offbtime) {
+			if (last_offbtime > 0 && live->btime > last_offbtime)
 				downtime = live->btime - last_offbtime;
-			}
 		}
 
 		char kernel_str[KERNEL_LEN];
-		read_kernel_info(kernel_str, sizeof(kernel_str));
 
+		read_kernel_info(kernel_str, sizeof(kernel_str));
 		static constexpr char ins_sql[] =
 			"INSERT INTO tuptime (bootid, btime, uptime, rntime, slptime, "
 			"offbtime, endst, downtime, kernel) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);";
@@ -275,6 +292,7 @@ static int perform_write_sync(sqlite3 *db, bool graceful, const LiveState *live)
 		sqlite3_bind_text(stmt, 9, kernel_str, -1, SQLITE_STATIC);
 
 		int rc = sqlite3_step(stmt);
+
 		sqlite3_finalize(stmt);
 		if (rc != SQLITE_DONE) {
 			sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
@@ -296,6 +314,7 @@ static int load_records(sqlite3 *db, BootRecord **out_recs, size_t *out_count, s
 		"FROM tuptime ORDER BY rowid ASC;";
 
 	sqlite3_stmt *stmt = nullptr;
+
 	if (sqlite3_prepare_v2(db, sel_sql, -1, &stmt, nullptr) != SQLITE_OK) {
 		fprintf(stderr, "SQL query error: %s\n", sqlite3_errmsg(db));
 		return -1;
@@ -304,6 +323,7 @@ static int load_records(sqlite3 *db, BootRecord **out_recs, size_t *out_count, s
 	size_t cap = INITIAL_CAP;
 	size_t count = 0;
 	BootRecord *recs = malloc(cap * sizeof(BootRecord));
+
 	if (recs == nullptr) {
 		sqlite3_finalize(stmt);
 		return -1;
@@ -313,6 +333,7 @@ static int load_records(sqlite3 *db, BootRecord **out_recs, size_t *out_count, s
 		if (count >= cap) {
 			cap *= 2;
 			BootRecord *tmp = realloc(recs, cap * sizeof(BootRecord));
+
 			if (tmp == nullptr) {
 				free(recs);
 				sqlite3_finalize(stmt);
@@ -321,8 +342,10 @@ static int load_records(sqlite3 *db, BootRecord **out_recs, size_t *out_count, s
 			recs = tmp;
 		}
 		BootRecord *r = &recs[count++];
+
 		r->startup = sqlite3_column_int64(stmt, 0);
 		const char *bid = (const char *)sqlite3_column_text(stmt, 1);
+
 		snprintf(r->bootid, sizeof(r->bootid), "%s", bid != nullptr ? bid : "");
 		r->btime = sqlite3_column_int64(stmt, 2);
 		r->uptime = sqlite3_column_int64(stmt, 3);
@@ -332,6 +355,7 @@ static int load_records(sqlite3 *db, BootRecord **out_recs, size_t *out_count, s
 		r->endst = sqlite3_column_int(stmt, 7);
 		r->downtime = sqlite3_column_int64(stmt, 8);
 		const char *krn = (const char *)sqlite3_column_text(stmt, 9);
+
 		snprintf(r->kernel, sizeof(r->kernel), "%s", krn != nullptr ? krn : "");
 	}
 
@@ -342,6 +366,15 @@ static int load_records(sqlite3 *db, BootRecord **out_recs, size_t *out_count, s
 	return 0;
 }
 
+static void apply_live_metrics(BootRecord *rec, const LiveState *live)
+{
+	rec->uptime = live->uptime;
+	rec->rntime = live->rntime;
+	rec->slptime = live->slptime;
+	rec->offbtime = live->btime + live->uptime;
+	rec->endst = -1;
+}
+
 static int reconcile_live_boot(BootRecord **recs_ptr, size_t *count_ptr, size_t cap, const LiveState *live)
 {
 	BootRecord *recs = *recs_ptr;
@@ -349,43 +382,40 @@ static int reconcile_live_boot(BootRecord **recs_ptr, size_t *count_ptr, size_t 
 
 	if (count > 0 && strcmp(recs[count - 1].bootid, live->bootid) == 0) {
 		BootRecord *last = &recs[count - 1];
-		last->uptime = live->uptime;
-		last->rntime = live->rntime;
-		last->slptime = live->slptime;
-		last->offbtime = live->btime + live->uptime;
-		last->endst = -1;
+
+		apply_live_metrics(last, live);
 		return 0;
 	}
 
 	if (count >= cap) {
 		BootRecord *tmp = realloc(recs, (cap + 1) * sizeof(BootRecord));
-		if (tmp == nullptr) {
+
+		if (tmp == nullptr)
 			return -1;
-		}
+
 		recs = tmp;
 		*recs_ptr = recs;
 	}
 
 	BootRecord *cur = &recs[count];
+
 	cur->startup = (count > 0) ? (recs[count - 1].startup + 1) : 1;
 	snprintf(cur->bootid, sizeof(cur->bootid), "%s", live->bootid);
 	cur->btime = live->btime;
-	cur->uptime = live->uptime;
-	cur->rntime = live->rntime;
-	cur->slptime = live->slptime;
-	cur->offbtime = live->btime + live->uptime;
-	cur->endst = -1;
+	apply_live_metrics(cur, live);
 	cur->downtime = 0;
 
 	if (count > 0) {
 		BootRecord *prev = &recs[count - 1];
-		if (prev->endst == -1) {
+
+		if (prev->endst == -1)
 			prev->endst = 0;
-		}
+
 		int64_t prev_off = (prev->offbtime > 0) ? prev->offbtime : (prev->btime + prev->uptime);
-		if (prev_off > 0 && live->btime > prev_off) {
+
+		if (prev_off > 0 && live->btime > prev_off)
 			cur->downtime = live->btime - prev_off;
-		}
+
 	}
 
 	read_kernel_info(cur->kernel, sizeof(cur->kernel));
@@ -393,14 +423,13 @@ static int reconcile_live_boot(BootRecord **recs_ptr, size_t *count_ptr, size_t 
 	return 0;
 }
 
-int db_sync_and_load(const char *db_path, bool write_mode, bool graceful,
-			BootRecord **out_recs, size_t *out_count)
+int db_sync_and_load(const char *db_path, bool write_mode, bool graceful, BootRecord **out_recs, size_t *out_count)
 {
 	LiveState live = collect_live_state();
 	sqlite3 *db = open_database(db_path, write_mode);
-	if (db == nullptr) {
+
+	if (db == nullptr)
 		return 1;
-	}
 
 	if (write_mode && perform_write_sync(db, graceful, &live) != 0) {
 		sqlite3_close(db);
@@ -415,10 +444,10 @@ int db_sync_and_load(const char *db_path, bool write_mode, bool graceful,
 	BootRecord *recs = nullptr;
 	size_t count = 0, cap = 0;
 	int rc = load_records(db, &recs, &count, &cap);
+
 	sqlite3_close(db);
-	if (rc != 0) {
+	if (rc != 0)
 		return 1;
-	}
 
 	if (!write_mode && reconcile_live_boot(&recs, &count, cap, &live) != 0) {
 		free(recs);

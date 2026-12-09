@@ -3,20 +3,26 @@ BINDIR  ?= $(PREFIX)/bin
 MANDIR  ?= $(PREFIX)/share/man/man1
 UNITDIR ?= $(PREFIX)/lib/systemd/system
 
-CC      ?= cc
-STRIP   ?= strip
+CC         ?= cc
+STRIP      ?= strip
+CHECKPATCH ?= /usr/src/linux/scripts/checkpatch.pl
+
 CFLAGS  ?= -Os -flto -ffunction-sections -fdata-sections -fno-unwind-tables -fno-asynchronous-unwind-tables
 LDFLAGS ?= -flto -s -Wl,--gc-sections -Wl,--as-needed -Wl,--build-id=none
-# CFLAGS  ?= -O3 -flto -Wall -Wextra -pedantic -std=c17
-# LDFLAGS ?= -flto -s
 LDLIBS   = -lsqlite3
 
 override CFLAGS += -std=c23 -Wall -Wextra -pedantic
 
-TARGET   = cuptime
-OBJS     = main.o db.o display.o
+CHECKPATCH_FLAGS    = --no-tree -f
+CHECKPATCH_IGNORE_C = NEW_TYPEDEFS,SPLIT_STRING
+CHECKPATCH_IGNORE_H = NEW_TYPEDEFS,FILE_PATH_CHANGES
 
-.PHONY: all install uninstall clean
+TARGET   = cuptime
+SRCS     = main.c db.c display.c
+HDRS     = cuptime.h
+OBJS     = $(SRCS:.c=.o)
+
+.PHONY: all install uninstall clean check
 
 all: $(TARGET)
 
@@ -24,8 +30,16 @@ $(TARGET): $(OBJS)
 	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LDLIBS)
 	$(STRIP) --strip-all --remove-section=.comment --remove-section=.note $@
 
-%.o: %.c cuptime.h
+%.o: %.c $(HDRS)
 	$(CC) $(CFLAGS) -c -o $@ $<
+
+check:
+	@if [ ! -x "$(CHECKPATCH)" ]; then \
+		echo "checkpatch.pl not found at $(CHECKPATCH)"; \
+		exit 1; \
+	fi
+	$(CHECKPATCH) $(CHECKPATCH_FLAGS) --ignore $(CHECKPATCH_IGNORE_C) $(SRCS)
+	$(CHECKPATCH) $(CHECKPATCH_FLAGS) --ignore $(CHECKPATCH_IGNORE_H) $(HDRS)
 
 install: all
 	install -Dm755 $(TARGET) "$(DESTDIR)$(BINDIR)/$(TARGET)"
