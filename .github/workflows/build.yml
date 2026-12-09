@@ -88,7 +88,7 @@ jobs:
             make clean
             tar --exclude='./arch/src' --exclude='./arch/pkg' --exclude='./arch/*.tar.*' --exclude='./.git' --transform 's,^\.,cuptime-1.2.1,' -czf arch/cuptime-1.2.1.tar.gz .
             cp arch/cuptime.sysusers arch/cuptime.tmpfiles arch/PKGBUILD arch/cuptime-1.2.1.tar.gz /tmp/
-            cd /tmp && updpkgsums && makepkg -s --noconfirm
+            cd /tmp && makepkg -s --skipchecksums --noconfirm
           "
 
       - name: Test package installation
