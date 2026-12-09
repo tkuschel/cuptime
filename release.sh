@@ -41,7 +41,9 @@ fi
 echo "==> Bumping version to ${VERSION}..."
 
 # 2. Update version numbers across all relevant project files
+MAN_DATE=$(LC_ALL=C date +"%B %Y")
 sed -i -E "s/^static constexpr char CUPTIME_VERSION\[\] = \".*\";/static constexpr char CUPTIME_VERSION[] = \"${VERSION}\";/" cuptime.h
+sed -i -E "s/^(\.TH CUPTIME 1 \")[^\"]*(\" \"cuptime )[^\"]*(\".*)/\1${MAN_DATE}\2${VERSION}\3/" cuptime.1
 sed -i -E "s/^pkgver=.*/pkgver=${VERSION}/" arch/PKGBUILD
 sed -i -E "s/^pkgrel=.*/pkgrel=1/" arch/PKGBUILD
 sed -i -E "s/^VERSION=\".*\"/VERSION=\"${VERSION}\"/" make_tar_gz.sh
@@ -66,7 +68,7 @@ tar --exclude='./arch/src' \
 )
 
 # 5. Create Git commit and annotated tag
-git add cuptime.h arch/PKGBUILD arch/.SRCINFO make_tar_gz.sh
+git add cuptime.h cuptime.1 arch/PKGBUILD arch/.SRCINFO make_tar_gz.sh
 git commit -m "Release ${TAG}"
 git tag -a "${TAG}" -m "Release ${TAG}"
 

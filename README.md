@@ -14,7 +14,7 @@ Measured with [`hyperfine`](https://github.com/sharkdp/hyperfine) on a database 
 
 ### Warm Cache (Interactive Terminal Usage, `--warmup 20`)
 
-| Metric | `tuptime` (Python 5.2.6) | `cuptime` (C17) | Improvement |
+| Metric | `tuptime` (Python 5.2.6) | `cuptime` (C23) | Improvement |
 | :--- | :---: | :---: | :---: |
 | **Mean Wall Time** | `63.5 ms ± 6.3 ms` | **`1.1 ms ± 0.2 ms`** | **55.6x faster (-98.2%)** |
 | **Min / Max Time** | `54.5 ms` … `84.6 ms` | **`0.8 ms` … `2.2 ms`** | Consistently sub-2ms |
@@ -22,7 +22,7 @@ Measured with [`hyperfine`](https://github.com/sharkdp/hyperfine) on a database 
 
 ### Cold Cache (System Boot / Uncached I/O, `drop_caches`)
 
-| Metric | `tuptime` (Python 5.2.6) | `cuptime` (C17) | Improvement |
+| Metric | `tuptime` (Python 5.2.6) | `cuptime` (C23) | Improvement |
 | :--- | :---: | :---: | :---: |
 | **Mean Wall Time** | `136.5 ms ± 10.0 ms` | **`9.5 ms ± 0.8 ms`** | **14.3x faster (-93.0%)** |
 | **Min / Max Time** | `122.2 ms` … `150.6 ms` | **`9.0 ms` … `11.9 ms`** | Sub-12ms cold boot |
@@ -74,7 +74,7 @@ cuptime -t -p -k
 | `-e <N>` | `--dec <N>` | Set decimal precision for percentages (`0`–`12`, default: `2`) |
 | `-s` | `--seconds` | Display all durations and timestamps as raw Unix seconds |
 | `-p` | `--power` | Include active (`running`) and `sleeping` time breakdown |
-| `-k` | `--kernel` | Include kernel and glibc version information |
+| `-k` | `--kernel` | Include kernel information (`sysname-release-machine`) |
 | `-b` | `--bootid` | Include kernel boot UUIDs |
 | `-f <path>` | `--file <path>` | Specify custom SQLite database path (default: `/var/lib/cuptime/cuptime.db`) |
 | `-x` | `--silent` | Update database silently without output (used by `systemd` timer) |
@@ -87,7 +87,7 @@ cuptime -t -p -k
 ## Building & Installation
 
 ### Dependencies
-- C17 compiler (`gcc` or `clang`)
+- C23-capable compiler (`gcc >= 14` or `clang >= 18`)
 - `make`
 - `sqlite` (`libsqlite3` headers and library)
 

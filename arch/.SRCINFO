@@ -1,5 +1,5 @@
 pkgbase = cuptime
-	pkgdesc = Fast, lightweight C replacement for tuptime
+	pkgdesc = Fast, lightweight C replacement for tuptime, a historical system uptime tracker
 	pkgver = 1.2.3
 	pkgrel = 1
 	url = https://github.com/tkuschel/cuptime

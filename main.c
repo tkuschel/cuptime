@@ -16,13 +16,13 @@ static void print_help(const char *prog)
 		"  -e, --dec <N>       Decimal places for percentages (0-%d, default: %d)\n"
 		"  -s, --seconds       Display durations and timestamps as raw seconds\n"
 		"  -p, --power         Include active (running) and sleeping breakdown\n"
-		"  -k, --kernel        Include kernel and glibc version information\n"
+		"  -k, --kernel        Include kernel information (sysname-release-machine)\n"
 		"  -b, --bootid        Include kernel boot UUIDs\n"
 		"  -f, --file <path>   Database file path (default: %s)\n"
 		"  -x, --silent        Update database silently without output\n"
 		"  -g, --graceful      Record a clean shutdown (endst = 1)\n"
 		"  -v, --version       Show version information\n"
-		"  -h, --help          Show this help message\n",
+		"  -h, --help          Show help message\n",
 		prog, MAX_DECIMALS, DEFAULT_DECIMALS, DEFAULT_DB);
 }
 
