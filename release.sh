@@ -21,7 +21,7 @@ echo "==> Bumping version to ${VERSION}..."
 sed -i -E "s/^#define CUPTIME_VERSION \".*\"/#define CUPTIME_VERSION \"${VERSION}\"/" cuptime.h
 sed -i -E "s/^pkgver=.*/pkgver=${VERSION}/" arch/PKGBUILD
 sed -i -E "s/^pkgrel=.*/pkgrel=1/" arch/PKGBUILD
-sed -i -E "s/cuptime-[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz/cuptime-${VERSION}.tar.gz/g" .make_tar_gz.sh .github/workflows/build.yml
+sed -i -E "s/cuptime-[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz/cuptime-${VERSION}.tar.gz/g" make_tar_gz.sh .github/workflows/build.yml
 
 # 3. Sauberes Quellcode-Tarball bauen
 make clean
