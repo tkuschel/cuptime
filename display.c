@@ -9,14 +9,15 @@ static constexpr int64_t SEC_PER_HOUR = 3600;
 static constexpr int64_t SEC_PER_DAY = 86400;
 static constexpr int64_t SEC_PER_YEAR = 365 * SEC_PER_DAY;
 
+/* Count decimal digits of a non-negative int64_t using multiplication instead of division.
+ * The d < 19 guard prevents signed 64-bit overflow before t reaches 10^19.
+ */
 static int digits_i64(int64_t n)
 {
 	int d = 1;
 
-	while (n >= 10) {
-		n /= 10;
+	for (int64_t t = 10; n >= t && d < 19; t *= 10)
 		d++;
-	}
 	return d;
 }
 
