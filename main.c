@@ -118,7 +118,7 @@ int main(int argc, char **argv)
 	}
 
 	if ((int)opts.compat_mode + (int)opts.table_mode + (int)opts.list_mode > 1) {
-		fprintf(stderr, "Options -c, -t, and -l are mutually exclusive\n");
+		fprintf(stderr, "Options -C, -t, and -l are mutually exclusive\n");
 		return 1;
 	}
 
