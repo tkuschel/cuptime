@@ -10,6 +10,9 @@ tar --exclude='./arch/src' \
     --exclude='./arch/pkg' \
     --exclude='./arch/*.tar.*' \
     --exclude='./.git' \
+    --exclude='./.gitea' \
+    --exclude='./.github' \
+    --exclude='./.vscode' \
     --transform "s,^\.,cuptime-${VERSION}," \
     -czf "arch/cuptime-${VERSION}.tar.gz" .
 

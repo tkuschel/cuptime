@@ -47,7 +47,6 @@ sed -i -E "s/^(\.TH CUPTIME 1 \")[^\"]*(\" \"cuptime )[^\"]*(\".*)/\1${MAN_DATE}
 sed -i -E "s/^pkgver=.*/pkgver=${VERSION}/" arch/PKGBUILD
 sed -i -E "s/^pkgrel=.*/pkgrel=1/" arch/PKGBUILD
 sed -i -E "s/^VERSION=\".*\"/VERSION=\"${VERSION}\"/" make_tar_gz.sh
-# sed -i -E "s/cuptime-[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz/cuptime-${VERSION}.tar.gz/g" make_tar_gz.sh .github/workflows/build.yml
 
 # 3. Build a clean source tarball (with root directory cuptime-VERSION)
 make clean
@@ -56,6 +55,9 @@ tar --exclude='./arch/src' \
 	--exclude='./arch/pkg' \
 	--exclude='./arch/*.tar.*' \
 	--exclude='./.git' \
+	--exclude='./.gitea' \
+	--exclude='./.github' \
+	--exclude='./.vscode' \
 	--transform "s,^\.,cuptime-${VERSION}," \
 	-czf "arch/cuptime-${VERSION}.tar.gz" .
 
@@ -74,7 +76,7 @@ git tag -a "${TAG}" -m "Release ${TAG}"
 
 # 6. Push to GitHub and upload release tarball asset
 echo "==> Pushing to GitHub and creating release ${TAG}..."
-git push origin main --tags
+git push origin master --tags
 
 gh release create "${TAG}" "arch/cuptime-${VERSION}.tar.gz" \
 	--title "Release ${TAG}" \
