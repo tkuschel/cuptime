@@ -123,12 +123,12 @@ int main(int argc, char **argv)
 	}
 
 	if (silent_mode || graceful_mode)
-		return db_sync_and_load(db_path, true, graceful_mode, nullptr, nullptr) != 0;
+		return db_sync_and_load(db_path, true, graceful_mode, true, nullptr, nullptr) != 0;
 
 	BootRecord *recs = nullptr;
 	size_t count = 0;
 
-	if (db_sync_and_load(db_path, false, false, &recs, &count) != 0)
+	if (db_sync_and_load(db_path, false, false, opts.kernel_mode, &recs, &count) != 0)
 		return 1;
 
 	if (opts.table_mode)

@@ -307,11 +307,13 @@ static int perform_write_sync(sqlite3 *db, bool graceful, const LiveState *live)
 	return 0;
 }
 
-static int load_records(sqlite3 *db, BootRecord **out_recs, size_t *out_count, size_t *out_cap)
+static int load_records(sqlite3 *db, bool kernel_mode, BootRecord **out_recs, size_t *out_count, size_t *out_cap)
 {
-	static constexpr char sel_sql[] =
-		"SELECT rowid, bootid, btime, uptime, rntime, slptime, offbtime, endst, downtime, kernel "
-		"FROM tuptime ORDER BY rowid ASC;";
+	const char *sel_sql = kernel_mode
+		? "SELECT rowid, bootid, btime, uptime, rntime, slptime, offbtime, endst, downtime, kernel "
+		  "FROM tuptime ORDER BY rowid ASC;"
+		: "SELECT rowid, bootid, btime, uptime, rntime, slptime, offbtime, endst, downtime "
+		  "FROM tuptime ORDER BY rowid ASC;";
 
 	sqlite3_stmt *stmt = nullptr;
 
@@ -354,9 +356,13 @@ static int load_records(sqlite3 *db, BootRecord **out_recs, size_t *out_count, s
 		r->offbtime = sqlite3_column_int64(stmt, 6);
 		r->endst = sqlite3_column_int(stmt, 7);
 		r->downtime = sqlite3_column_int64(stmt, 8);
-		const char *krn = (const char *)sqlite3_column_text(stmt, 9);
+		if (kernel_mode) {
+			const char *krn = (const char *)sqlite3_column_text(stmt, 9);
 
-		snprintf(r->kernel, sizeof(r->kernel), "%s", krn != nullptr ? krn : "");
+			snprintf(r->kernel, sizeof(r->kernel), "%s", krn != nullptr ? krn : "");
+		} else {
+			r->kernel[0] = '\0';
+		}
 	}
 
 	sqlite3_finalize(stmt);
@@ -375,7 +381,7 @@ static void apply_live_metrics(BootRecord *rec, const LiveState *live)
 	rec->endst = -1;
 }
 
-static int reconcile_live_boot(BootRecord **recs_ptr, size_t *count_ptr, size_t cap, const LiveState *live)
+static int reconcile_live_boot(BootRecord **recs_ptr, size_t *count_ptr, size_t cap, const LiveState *live, bool kernel_mode)
 {
 	BootRecord *recs = *recs_ptr;
 	size_t count = *count_ptr;
@@ -418,12 +424,16 @@ static int reconcile_live_boot(BootRecord **recs_ptr, size_t *count_ptr, size_t 
 
 	}
 
-	read_kernel_info(cur->kernel, sizeof(cur->kernel));
+	if (kernel_mode)
+		read_kernel_info(cur->kernel, sizeof(cur->kernel));
+	else
+		cur->kernel[0] = '\0';
+
 	*count_ptr = count + 1;
 	return 0;
 }
 
-int db_sync_and_load(const char *db_path, bool write_mode, bool graceful, BootRecord **out_recs, size_t *out_count)
+int db_sync_and_load(const char *db_path, bool write_mode, bool graceful, bool kernel_mode, BootRecord **out_recs, size_t *out_count)
 {
 	LiveState live = collect_live_state();
 	sqlite3 *db = open_database(db_path, write_mode);
@@ -443,13 +453,13 @@ int db_sync_and_load(const char *db_path, bool write_mode, bool graceful, BootRe
 
 	BootRecord *recs = nullptr;
 	size_t count = 0, cap = 0;
-	int rc = load_records(db, &recs, &count, &cap);
+	int rc = load_records(db, kernel_mode, &recs, &count, &cap);
 
 	sqlite3_close(db);
 	if (rc != 0)
 		return 1;
 
-	if (!write_mode && reconcile_live_boot(&recs, &count, cap, &live) != 0) {
+	if (!write_mode && reconcile_live_boot(&recs, &count, cap, &live, kernel_mode) != 0) {
 		free(recs);
 		return 1;
 	}

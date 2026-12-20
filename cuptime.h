@@ -41,7 +41,7 @@ typedef struct {
 	int decimals;
 } DisplayOptions;
 
-int db_sync_and_load(const char *db_path, bool write_mode, bool graceful, BootRecord **out_recs, size_t *out_count);
+int db_sync_and_load(const char *db_path, bool write_mode, bool graceful, bool kernel_mode, BootRecord **out_recs, size_t *out_count);
 
 void display_compact(const BootRecord *recs, size_t count, const DisplayOptions *opts);
 void display_compat(const BootRecord *recs, size_t count, const DisplayOptions *opts);
