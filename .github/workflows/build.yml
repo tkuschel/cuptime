@@ -48,7 +48,7 @@ jobs:
           ./cuptime -h
           ./cuptime -x -f /tmp/test_cuptime.db
           ./cuptime -f /tmp/test_cuptime.db
-          ./cuptime -c -e 6 -f /tmp/test_cuptime.db
+          ./cuptime -C -e 6 -f /tmp/test_cuptime.db
           ./cuptime -t -p -k -b -f /tmp/test_cuptime.db
           ./cuptime -l -s -f /tmp/test_cuptime.db
           ./cuptime -g -f /tmp/test_cuptime.db
