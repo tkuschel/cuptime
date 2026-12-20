@@ -9,6 +9,17 @@ static constexpr int64_t SEC_PER_HOUR = 3600;
 static constexpr int64_t SEC_PER_DAY = 86400;
 static constexpr int64_t SEC_PER_YEAR = 365 * SEC_PER_DAY;
 
+static int digits_i64(int64_t n)
+{
+	int d = 1;
+
+	while (n >= 10) {
+		n /= 10;
+		d++;
+	}
+	return d;
+}
+
 static void fmt_dur_human(int64_t sec, bool compat_pad, bool use_years, char *buf, size_t len)
 {
 	if (sec < 0)
@@ -25,35 +36,20 @@ static void fmt_dur_human(int64_t sec, bool compat_pad, bool use_years, char *bu
 	int64_t m = (sec % SEC_PER_HOUR) / SEC_PER_MIN;
 	int64_t s = sec % SEC_PER_MIN;
 
-	if (compat_pad) {
-		if (y > 0) {
-			snprintf(buf, len, "%" PRId64 "yr %03" PRId64 "d %02" PRId64 "h %02" PRId64 "m %02" PRId64 "s",
-				 y, d, h, m, s);
-		} else if (d > 0) {
-			snprintf(buf, len, "%" PRId64 "d %02" PRId64 "h %02" PRId64 "m %02" PRId64 "s",
-				 d, h, m, s);
-		} else if (h > 0) {
-			snprintf(buf, len, "%" PRId64 "h %02" PRId64 "m %02" PRId64 "s", h, m, s);
-		} else if (m > 0) {
-			snprintf(buf, len, "%" PRId64 "m %02" PRId64 "s", m, s);
-		} else {
-			snprintf(buf, len, "%" PRId64 "s", s);
-		}
-	} else {
-		if (y > 0) {
-			snprintf(buf, len, "%" PRId64 "yr %" PRId64 "d %" PRId64 "h %" PRId64 "m %" PRId64 "s",
-				 y, d, h, m, s);
-		} else if (d > 0) {
-			snprintf(buf, len, "%" PRId64 "d %" PRId64 "h %" PRId64 "m %" PRId64 "s",
-				 d, h, m, s);
-		} else if (h > 0) {
-			snprintf(buf, len, "%" PRId64 "h %" PRId64 "m %" PRId64 "s", h, m, s);
-		} else if (m > 0) {
-			snprintf(buf, len, "%" PRId64 "m %" PRId64 "s", m, s);
-		} else {
-			snprintf(buf, len, "%" PRId64 "s", s);
-		}
-	}
+	if (y > 0)
+		snprintf(buf, len, compat_pad
+			 ? "%" PRId64 "yr %03" PRId64 "d %02" PRId64 "h %02" PRId64 "m %02" PRId64 "s"
+			 : "%" PRId64 "yr %" PRId64 "d %02" PRId64 "h %02" PRId64 "m %02" PRId64 "s",
+			 y, d, h, m, s);
+	else if (d > 0)
+		snprintf(buf, len, "%" PRId64 "d %02" PRId64 "h %02" PRId64 "m %02" PRId64 "s",
+			 d, h, m, s);
+	else if (h > 0)
+		snprintf(buf, len, "%" PRId64 "h %02" PRId64 "m %02" PRId64 "s", h, m, s);
+	else if (m > 0)
+		snprintf(buf, len, "%" PRId64 "m %02" PRId64 "s", m, s);
+	else
+		snprintf(buf, len, "%" PRId64 "s", s);
 }
 
 static void fmt_dur(int64_t sec, const DisplayOptions *opts, bool use_years, char *buf, size_t len)
@@ -62,6 +58,21 @@ static void fmt_dur(int64_t sec, const DisplayOptions *opts, bool use_years, cha
 		snprintf(buf, len, "%" PRId64 "s", sec < 0 ? 0 : sec);
 	else
 		fmt_dur_human(sec, opts->compat_mode, use_years, buf, len);
+}
+
+static int dur_len(int64_t sec, const DisplayOptions *opts)
+{
+	if (sec < 0)
+		sec = 0;
+	if (opts->seconds_mode)
+		return digits_i64(sec) + 1;
+	if (sec >= SEC_PER_DAY)
+		return digits_i64(sec / SEC_PER_DAY) + 13;
+	if (sec >= SEC_PER_HOUR)
+		return digits_i64(sec / SEC_PER_HOUR) + 10;
+	if (sec >= SEC_PER_MIN)
+		return digits_i64(sec / SEC_PER_MIN) + 6;
+	return digits_i64(sec) + 1;
 }
 
 static void fmt_ts(int64_t ts, const DisplayOptions *opts, char *buf, size_t len)
@@ -212,21 +223,21 @@ void display_compat(const BootRecord *recs, size_t count, const DisplayOptions *
 	fmt_dur(life, opts, true, b1, sizeof(b1));
 	printf("System life:          %s\n\n", b1);
 
-	fmt_dur(max_up, opts, false, b1, sizeof(b1));
-	fmt_ts(max_up_ts, opts, b2, sizeof(b2));
-	printf("Longest uptime:       %s  from  %s\n", b1, b2);
+	fmt_dur(total_up, opts, false, b1, sizeof(b1));
+	printf("System uptime:        %.*f%%  =  %s\n", opts->decimals, up_pct, b1);
 	fmt_dur(total_up / (int64_t)count, opts, false, b1, sizeof(b1));
 	printf("Average uptime:       %s\n", b1);
-	fmt_dur(total_up, opts, false, b1, sizeof(b1));
-	printf("System uptime:        %.*f%%  =  %s\n\n", opts->decimals, up_pct, b1);
+	fmt_dur(max_up, opts, false, b1, sizeof(b1));
+	fmt_ts(max_up_ts, opts, b2, sizeof(b2));
+	printf("Longest uptime:       %s  from  %s\n\n", b1, b2);
 
-	fmt_dur(max_down, opts, false, b1, sizeof(b1));
-	fmt_ts(max_down_ts, opts, b2, sizeof(b2));
-	printf("Longest downtime:     %s  from  %s\n", b1, b2);
+	fmt_dur(total_down, opts, false, b1, sizeof(b1));
+	printf("System downtime:      %.*f%%  =  %s\n", opts->decimals, down_pct, b1);
 	fmt_dur(count > 1 ? total_down / (int64_t)(count - 1) : 0, opts, false, b1, sizeof(b1));
 	printf("Average downtime:     %s\n", b1);
-	fmt_dur(total_down, opts, false, b1, sizeof(b1));
-	printf("System downtime:      %.*f%%  =  %s\n\n", opts->decimals, down_pct, b1);
+	fmt_dur(max_down, opts, false, b1, sizeof(b1));
+	fmt_ts(max_down_ts, opts, b2, sizeof(b2));
+	printf("Longest downtime:     %s  from  %s\n\n", b1, b2);
 
 	fmt_dur(cur->uptime, opts, false, b1, sizeof(b1));
 	fmt_ts(cur->btime, opts, b2, sizeof(b2));
@@ -255,15 +266,65 @@ void display_table(const BootRecord *recs, size_t count, const DisplayOptions *o
 		return;
 	}
 
-	printf("%-5s %-20s %-18s %-20s %-6s %-18s", "No.", "Startup Date", "Uptime", "Shutdown Date", "End", "Downtime");
+	int w_no = 3;                                   /* "No." */
+	int w_btime = opts->seconds_mode ? 12 : 19;     /* "Startup Date" */
+	int w_up = 6;                                   /* "Uptime" */
+	int w_off = opts->seconds_mode ? 13 : 19;       /* "Shutdown Date" */
+	int w_down = 8;                                 /* "Downtime" */
+	int w_rn = 7;                                   /* "Running" */
+	int w_slp = 8;                                  /* "Sleeping" */
+
+	for (size_t i = 0; i < count; i++) {
+		const BootRecord *r = &recs[i];
+		int l = digits_i64(r->startup < 0 ? 0 : r->startup);
+
+		if (l > w_no)
+			w_no = l;
+
+		if (opts->seconds_mode) {
+			l = r->btime <= 0 ? 4 : digits_i64(r->btime);
+			if (l > w_btime)
+				w_btime = l;
+
+			if (r->endst != -1) {
+				l = r->offbtime <= 0 ? 4 : digits_i64(r->offbtime);
+				if (l > w_off)
+					w_off = l;
+			}
+		}
+
+		l = dur_len(r->uptime, opts);
+		if (l > w_up)
+			w_up = l;
+
+		if (i > 0) {
+			l = dur_len(r->downtime, opts);
+			if (l > w_down)
+				w_down = l;
+		}
+
+		if (opts->power_mode) {
+			l = dur_len(r->rntime, opts);
+			if (l > w_rn)
+				w_rn = l;
+
+			l = dur_len(r->slptime, opts);
+			if (l > w_slp)
+				w_slp = l;
+		}
+	}
+
+	printf("%*s  %-*s  %*s  %-*s  %-3s  %*s",
+	       w_no, "No.", w_btime, "Startup Date", w_up, "Uptime",
+	       w_off, "Shutdown Date", "End", w_down, "Downtime");
 	if (opts->power_mode)
-		printf(" %-18s %-18s", "Running", "Sleeping");
+		printf("  %*s  %*s", w_rn, "Running", w_slp, "Sleeping");
 
 	if (opts->bootid_mode)
-		printf(" %-37s", "Boot ID");
+		printf("  %-36s", "Boot ID");
 
 	if (opts->kernel_mode)
-		printf(" %s", "Kernel");
+		printf("  %s", "Kernel");
 
 	printf("\n");
 
@@ -287,18 +348,20 @@ void display_table(const BootRecord *recs, size_t count, const DisplayOptions *o
 
 		const char *end_str = (r->endst == 1) ? "OK" : (r->endst == 0 ? "BAD" : "RUN");
 
-		printf("%-5" PRId64 " %-20s %-18s %-20s %-6s %-18s", r->startup, btime_s, up_s, off_s, end_str, down_s);
+		printf("%*" PRId64 "  %-*s  %*s  %-*s  %-3s  %*s",
+		       w_no, r->startup, w_btime, btime_s, w_up, up_s,
+		       w_off, off_s, end_str, w_down, down_s);
 
 		if (opts->power_mode) {
 			fmt_dur(r->rntime, opts, false, rn_s, sizeof(rn_s));
 			fmt_dur(r->slptime, opts, false, slp_s, sizeof(slp_s));
-			printf(" %-18s %-18s", rn_s, slp_s);
+			printf("  %*s  %*s", w_rn, rn_s, w_slp, slp_s);
 		}
 		if (opts->bootid_mode)
-			printf(" %-37s", r->bootid);
+			printf("  %-36s", r->bootid);
 
 		if (opts->kernel_mode)
-			printf(" %s", r->kernel);
+			printf("  %s", r->kernel);
 
 		printf("\n");
 	}
@@ -348,6 +411,5 @@ void display_list(const BootRecord *recs, size_t count, const DisplayOptions *op
 
 		if (i + 1 < count)
 			printf("\n");
-
 	}
 }

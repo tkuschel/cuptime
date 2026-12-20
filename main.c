@@ -10,7 +10,7 @@ static void print_help(const char *prog)
 	printf("Usage: %s [OPTIONS]\n\n"
 		"Fast, lightweight C system uptime tracker compatible with tuptime.\n\n"
 		"Options:\n"
-		"  -c, --compat        Output summary in 1:1 tuptime-compatible format\n"
+		"  -C, --compat        Output summary in 1:1 tuptime-compatible format\n"
 		"  -t, --table         Print all boot records as a formatted table\n"
 		"  -l, --list          Print all boot records as a chronological list\n"
 		"  -e, --dec <N>       Decimal places for percentages (0-%d, default: %d)\n"
@@ -37,7 +37,7 @@ int main(int argc, char **argv)
 	};
 
 	static const struct option long_opts[] = {
-		{"compat",   no_argument,       nullptr, 'c'},
+		{"compat",   no_argument,       nullptr, 'C'},
 		{"table",    no_argument,       nullptr, 't'},
 		{"list",     no_argument,       nullptr, 'l'},
 		{"dec",      required_argument, nullptr, 'e'},
@@ -55,9 +55,9 @@ int main(int argc, char **argv)
 
 	int opt;
 
-	while ((opt = getopt_long(argc, argv, "ctle:spkbf:xgvh", long_opts, nullptr)) != -1) {
+	while ((opt = getopt_long(argc, argv, "Ctle:spkbf:xgvh", long_opts, nullptr)) != -1) {
 		switch (opt) {
-		case 'c':
+		case 'C':
 			opts.compat_mode = true;
 			break;
 		case 't':

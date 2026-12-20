@@ -8,7 +8,7 @@ url="https://github.com/tkuschel/cuptime"
 license=('MIT')
 depends=('sqlite')
 source=("${pkgname}-${pkgver}.tar.gz::${url}/releases/download/v${pkgver}/${pkgname}-${pkgver}.tar.gz")
-sha256sums=('f08e88800b039759ce650672faa9a457e2a36c8d09bd614762c1740fb75af028')
+sha256sums=('b2f7aaf9d98053ce0500a898ccb663e2bf5672e749461ea76f1e86a6d2bf79a6')
 
 build() {
     cd "$srcdir/${pkgname}-${pkgver}"

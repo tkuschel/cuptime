@@ -34,7 +34,7 @@ Measured with [`hyperfine`](https://github.com/sharkdp/hyperfine) on a database 
 
 - **100% SQLite Schema Compatible:** Uses the exact same database schema (`tuptime` table) as `tuptime` — migrate your existing history with a simple file copy.
 - **Compact Default Output:** Clean, concise summary designed for quick terminal checks or shell prompts.
-- **1:1 `tuptime` Compatibility Mode (`-c`):** Reproduces the exact output layout, rounding, and calculations of `tuptime`.
+- **1:1 `tuptime` Compatibility Mode (`-C`):** Reproduces the exact output layout, rounding, and calculations of `tuptime`.
 - **Suspend & Sleep Tracking:** Distinguishes active running time (`CLOCK_MONOTONIC`) from total boot time (`CLOCK_BOOTTIME`) to calculate sleep duration.
 - **Crash Detection:** Automatically flags ungraceful shutdowns (power loss, kernel panic) as `BAD` on the next boot while preserving last-known timestamps for accurate downtime calculation.
 - **Unprivileged Live Reads:** Any user can run `cuptime` read-only without `sudo`; live session metrics are calculated on the fly from kernel clocks.
@@ -52,10 +52,20 @@ Uptime:    35.79% (138d 05h 47m 24s) | avg 6h 07m 17s | max 2d 14h 48m 06s
 Downtime:  64.21% (248d 01h 04m 16s) | avg 11h 00m 14s | max 35d 16h 22m 48s
 ```
 
-### `tuptime` Compatibility Mode (`-c`) & Custom Precision (`-e`)
+### Table View (`-t`)
+```text
+\$ cuptime -t
+No.  Startup Date                Uptime  Shutdown Date        End         Downtime
+  1  2025-11-17 16:43:21     12h 00m 10s  2025-11-18 04:43:31  OK                 -
+  2  2025-11-18 19:12:04      3h 15m 08s  2025-11-18 22:27:12  OK     14h 28m 33s
+...
+542  2026-12-08 20:38:16      2h 56m 45s  Running              RUN         21m 09s
+```
+
+### `tuptime` Compatibility Mode (`-C`) & Custom Precision (`-e`)
 ```bash
-# Exact tuptime-compatible summary
-cuptime -c
+# Exact tuptime-compatible summary, equals tuptime --version 5.2.7
+cuptime -C
 
 # High-precision percentages (up to 12 decimal places)
 cuptime -e 12
@@ -68,7 +78,7 @@ cuptime -t -p -k
 
 | Flag | Long Option | Description |
 | :--- | :--- | :--- |
-| `-c` | `--compat` | Output summary in 1:1 `tuptime`-compatible format |
+| `-C` | `--compat` | Output summary in 1:1 `tuptime`-compatible format |
 | `-t` | `--table` | Print all boot records as a formatted table |
 | `-l` | `--list` | Print all boot records as a detailed chronological list |
 | `-e <N>` | `--dec <N>` | Set decimal precision for percentages (`0`–`12`, default: `2`) |
