@@ -54,12 +54,12 @@ Downtime:  64.21% (248d 01h 04m 16s) | avg 11h 00m 14s | max 35d 16h 22m 48s
 
 ### Table View (`-t`)
 ```text
-\$ cuptime -t
-No.  Startup Date                Uptime  Shutdown Date        End         Downtime
-  1  2025-11-17 16:43:21     12h 00m 10s  2025-11-18 04:43:31  OK                 -
-  2  2025-11-18 19:12:04      3h 15m 08s  2025-11-18 22:27:12  OK     14h 28m 33s
+$ cuptime -t
+No.  Startup Date              Uptime  Shutdown Date        End     Downtime
+  1  2025-11-17 16:43:21  12h 00m 10s  2025-11-18 04:43:31  OK             -
+  2  2025-11-18 19:12:04   3h 15m 08s  2025-11-18 22:27:12  OK   14h 28m 33s
 ...
-542  2026-12-08 20:38:16      2h 56m 45s  Running              RUN         21m 09s
+542  2026-12-08 20:38:16   2h 56m 45s  Running              RUN      21m 09s
 ```
 
 ### `tuptime` Compatibility Mode (`-C`) & Custom Precision (`-e`)

@@ -267,7 +267,11 @@ void display_table(const BootRecord *recs, size_t count, const DisplayOptions *o
 		return;
 	}
 
-	int w_no = 3;                                   /* "No." */
+	int w_no = digits_i64(recs[count - 1].startup < 0 ? 0 : recs[count - 1].startup);
+
+	if (w_no < 3)
+		w_no = 3; /* "No." */
+
 	int w_btime = opts->seconds_mode ? 12 : 19;     /* "Startup Date" */
 	int w_up = 6;                                   /* "Uptime" */
 	int w_off = opts->seconds_mode ? 13 : 19;       /* "Shutdown Date" */
@@ -277,10 +281,7 @@ void display_table(const BootRecord *recs, size_t count, const DisplayOptions *o
 
 	for (size_t i = 0; i < count; i++) {
 		const BootRecord *r = &recs[i];
-		int l = digits_i64(r->startup < 0 ? 0 : r->startup);
-
-		if (l > w_no)
-			w_no = l;
+		int l;
 
 		if (opts->seconds_mode) {
 			l = r->btime <= 0 ? 4 : digits_i64(r->btime);
