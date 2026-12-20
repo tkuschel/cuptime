@@ -12,7 +12,7 @@
 #include <sqlite3.h>
 
 static constexpr int SQLITE_TIMEOUT_MS = 5000;
-static constexpr size_t INITIAL_CAP = 256;
+static constexpr size_t INITIAL_CAP = 16;
 static constexpr size_t PROC_LINE_LEN = 256;
 
 typedef struct {
@@ -315,6 +315,19 @@ static int load_records(sqlite3 *db, bool kernel_mode, BootRecord **out_recs, si
 		: "SELECT rowid, bootid, btime, uptime, rntime, slptime, offbtime, endst, downtime "
 		  "FROM tuptime ORDER BY rowid ASC;";
 
+	sqlite3_stmt *cnt_stmt = nullptr;
+	size_t cap = INITIAL_CAP;
+
+	if (sqlite3_prepare_v2(db, "SELECT count(*) FROM tuptime;", -1, &cnt_stmt, nullptr) == SQLITE_OK) {
+		if (sqlite3_step(cnt_stmt) == SQLITE_ROW) {
+			int64_t rows = sqlite3_column_int64(cnt_stmt, 0);
+
+			if (rows > 0)
+				cap = (size_t)rows + 1; /* +1 spare slot for live boot reconciliation */
+		}
+		sqlite3_finalize(cnt_stmt);
+	}
+
 	sqlite3_stmt *stmt = nullptr;
 
 	if (sqlite3_prepare_v2(db, sel_sql, -1, &stmt, nullptr) != SQLITE_OK) {
@@ -322,7 +335,6 @@ static int load_records(sqlite3 *db, bool kernel_mode, BootRecord **out_recs, si
 		return -1;
 	}
 
-	size_t cap = INITIAL_CAP;
 	size_t count = 0;
 	BootRecord *recs = malloc(cap * sizeof(BootRecord));
 
