@@ -15,13 +15,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Run Linux kernel checkpatch (warnings as errors)
+      - name: Cache Linux kernel checkpatch scripts
+        id: cache-checkpatch
+        uses: actions/cache@v4
+        with:
+          path: /tmp/checkpatch
+          key: checkpatch-scripts-${{ runner.os }}-v1
+
+      - name: Download checkpatch scripts (if not cached)
+        if: steps.cache-checkpatch.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p /tmp/checkpatch
-          curl -fsSL https://raw.githubusercontent.com/torvalds/linux/master/scripts/checkpatch.pl -o /tmp/checkpatch/checkpatch.pl
-          curl -fsSL https://raw.githubusercontent.com/torvalds/linux/master/scripts/spelling.txt -o /tmp/checkpatch/spelling.txt
-          curl -fsSL https://raw.githubusercontent.com/torvalds/linux/master/scripts/const_structs.checkpatch -o /tmp/checkpatch/const_structs.checkpatch
+          for f in checkpatch.pl spelling.txt const_structs.checkpatch; do
+            curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              "https://raw.githubusercontent.com/torvalds/linux/master/scripts/$f" \
+              -o "/tmp/checkpatch/$f"
+          done
           chmod +x /tmp/checkpatch/checkpatch.pl
+
+      - name: Run Linux kernel checkpatch (warnings as errors)
+        run: |
           make check CHECKPATCH=/tmp/checkpatch/checkpatch.pl
 
   build-ubuntu:
