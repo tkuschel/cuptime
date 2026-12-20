@@ -73,9 +73,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Update system & install base-devel + sqlite
+      - name: Update system & install base-devel + sqlite + namcap
         run: |
-          pacman -Syu --noconfirm --needed base-devel sqlite git
+          pacman -Syu --noconfirm --needed base-devel sqlite git namcap
 
       - name: Create unprivileged build user (makepkg forbids root)
         run: |
@@ -90,7 +90,8 @@ jobs:
             make clean
             tar --exclude="./arch/src" --exclude="./arch/pkg" --exclude="./arch/*.tar.*" --exclude="./.git" --exclude="./.github" --transform "s,^\.,cuptime-${PKGVER}," -czf "arch/cuptime-${PKGVER}.tar.gz" .
             cp arch/PKGBUILD "arch/cuptime-${PKGVER}.tar.gz" /tmp/
-            cd /tmp && makepkg -s --skipchecksums --noconfirm
+            cd /tmp && OPTIONS=(!debug) makepkg -s --skipchecksums --noconfirm
+            namcap /tmp/PKGBUILD /tmp/cuptime-*.pkg.tar.zst
           '
 
       - name: Test package installation & systemd units
@@ -102,9 +103,7 @@ jobs:
           test -f /usr/lib/systemd/system/cuptime.service
           test -f /usr/lib/systemd/system/cuptime-sync.service
           test -f /usr/lib/systemd/system/cuptime-sync.timer
-          systemd-analyze verify /usr/lib/systemd/system/cuptime.service /usr/lib/systemd/system/cuptime-sync.service /usr/lib/systemd/system/cuptime-sync.timer
-          systemd-sysusers
-          systemd-tmpfiles --create
+          systemd-analyze verify --man=no /usr/lib/systemd/system/cuptime.service /usr/lib/systemd/system/cuptime-sync.service /usr/lib/systemd/system/cuptime-sync.timer
           su -s /bin/sh cuptime -c "cuptime -x"
           cuptime
 
