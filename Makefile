@@ -8,7 +8,7 @@ STRIP      ?= strip
 CHECKPATCH ?= /usr/src/linux/scripts/checkpatch.pl
 
 CFLAGS  ?= -Os -flto -ffunction-sections -fdata-sections -fno-unwind-tables -fno-asynchronous-unwind-tables
-LDFLAGS ?= -flto -s -Wl,--gc-sections -Wl,--as-needed -Wl,--build-id=none
+LDFLAGS ?= -flto -Wl,--gc-sections -Wl,--as-needed
 LDLIBS   = -lsqlite3
 
 override CFLAGS += -std=c23 -Wall -Wextra -pedantic
@@ -22,13 +22,15 @@ SRCS     = main.c db.c display.c
 HDRS     = cuptime.h
 OBJS     = $(SRCS:.c=.o)
 
-.PHONY: all install uninstall clean check
+.PHONY: all strip install uninstall clean check
 
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
 	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LDLIBS)
-	$(STRIP) --strip-all --remove-section=.comment --remove-section=.note $@
+
+strip: $(TARGET)
+	$(STRIP) --strip-all --remove-section=.comment --remove-section=.note $(TARGET)
 
 %.o: %.c $(HDRS)
 	$(CC) $(CFLAGS) -c -o $@ $<
