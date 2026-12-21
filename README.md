@@ -114,6 +114,11 @@ An Arch Linux `PKGBUILD` along with `sysusers.d` and `tmpfiles.d` configurations
 ```
 This builds the package, creates the `cuptime` system user, sets up `/var/lib/cuptime`, and installs the `systemd` service and timer.
 
+Enable and start the `systemd` units:
+```bash
+sudo systemctl enable --now cuptime.service cuptime-sync.timer
+```
+
 ---
 
 ## Migrating from `tuptime`
@@ -132,7 +137,7 @@ sudo chmod 755 /var/lib/cuptime
 sudo chmod 644 /var/lib/cuptime/cuptime.db
 
 # 3. Enable and start cuptime
-sudo systemctl enable --now cuptime.service cuptime.timer
+sudo systemctl enable --now cuptime.service cuptime-sync.timer
 ```
 
 ---
