@@ -50,14 +50,14 @@ install: all
 	sed -i "s|/usr/bin/cuptime|$(BINDIR)/cuptime|g" "$(DESTDIR)$(UNITDIR)/cuptime.service"
 	install -Dm644 systemd/cuptime-sync.service "$(DESTDIR)$(UNITDIR)/cuptime-sync.service"
 	sed -i "s|/usr/bin/cuptime|$(BINDIR)/cuptime|g" "$(DESTDIR)$(UNITDIR)/cuptime-sync.service"
-	install -Dm644 systemd/cuptime-sync.timer "$(DESTDIR)$(UNITDIR)/cuptime-sync.timer"
+	install -Dm644 systemd/cuptime.timer "$(DESTDIR)$(UNITDIR)/cuptime.timer"
 
 uninstall:
 	rm -f "$(DESTDIR)$(BINDIR)/$(TARGET)"
 	rm -f "$(DESTDIR)$(MANDIR)/cuptime.1"
 	rm -f "$(DESTDIR)$(UNITDIR)/cuptime.service"
 	rm -f "$(DESTDIR)$(UNITDIR)/cuptime-sync.service"
-	rm -f "$(DESTDIR)$(UNITDIR)/cuptime-sync.timer"
+	rm -f "$(DESTDIR)$(UNITDIR)/cuptime.timer"
 
 clean:
 	rm -f $(TARGET) $(OBJS)

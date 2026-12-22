@@ -1,7 +1,7 @@
 [Unit]
 Description=Cuptime scheduled database sync
 Documentation=man:cuptime(1)
-Requires=cuptime.service
+Requisite=cuptime.service
 After=cuptime.service
 
 [Service]

@@ -107,6 +107,13 @@ make
 sudo make PREFIX=/usr install
 ```
 
+Create the dedicated `cuptime` system user, prepare `/var/lib/cuptime`, and enable the `systemd` units:
+```bash
+sudo useradd -r -s /usr/bin/nologin -d /var/lib/cuptime -m cuptime
+sudo chmod 755 /var/lib/cuptime
+sudo systemctl enable --now cuptime.service cuptime.timer
+```
+
 ### Arch Linux (`PKGBUILD`)
 An Arch Linux `PKGBUILD` along with `sysusers.d` and `tmpfiles.d` configurations is included in `arch/`:
 ```bash
@@ -116,7 +123,7 @@ This builds the package, creates the `cuptime` system user, sets up `/var/lib/cu
 
 Enable and start the `systemd` units:
 ```bash
-sudo systemctl enable --now cuptime.service cuptime-sync.timer
+sudo systemctl enable --now cuptime.service cuptime.timer
 ```
 
 ---
@@ -127,7 +134,7 @@ To keep all your historical boot records when switching from `tuptime` to `cupti
 
 ```bash
 # 1. Stop and disable the old tuptime units
-sudo systemctl disable --now tuptime.timer tuptime.service
+sudo systemctl disable --now tuptime-sync.timer tuptime.service
 
 # 2. Copy your existing database
 sudo mkdir -p /var/lib/cuptime
@@ -137,7 +144,7 @@ sudo chmod 755 /var/lib/cuptime
 sudo chmod 644 /var/lib/cuptime/cuptime.db
 
 # 3. Enable and start cuptime
-sudo systemctl enable --now cuptime.service cuptime-sync.timer
+sudo systemctl enable --now cuptime.service cuptime.timer
 ```
 
 ---
