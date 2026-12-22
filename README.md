@@ -64,7 +64,7 @@ No.  Startup Date              Uptime  Shutdown Date        End     Downtime
 
 ### `tuptime` Compatibility Mode (`-C`) & Custom Precision (`-e`)
 ```bash
-# Exact tuptime-compatible summary, equals tuptime --version 5.2.7
+# Exact tuptime-compatible summary, equals tuptime version 5.2.7
 cuptime -C
 
 # High-precision percentages (up to 12 decimal places)
@@ -144,4 +144,4 @@ sudo systemctl enable --now cuptime.service cuptime-sync.timer
 
 ## License
 
-MIT License
+This project is licensed under the [MIT License](LICENSE).
