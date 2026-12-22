@@ -78,7 +78,7 @@ jobs:
           test -f /tmp/stage/usr/share/man/man1/cuptime.1
           test -f /tmp/stage/usr/lib/systemd/system/cuptime.service
           test -f /tmp/stage/usr/lib/systemd/system/cuptime-sync.service
-          test -f /tmp/stage/usr/lib/systemd/system/cuptime-sync.timer
+          test -f /tmp/stage/usr/lib/systemd/system/cuptime.timer
 
   build-archlinux:
     runs-on: ubuntu-latest
@@ -119,8 +119,8 @@ jobs:
           test -f /usr/lib/tmpfiles.d/cuptime.conf
           test -f /usr/lib/systemd/system/cuptime.service
           test -f /usr/lib/systemd/system/cuptime-sync.service
-          test -f /usr/lib/systemd/system/cuptime-sync.timer
-          systemd-analyze verify --man=no /usr/lib/systemd/system/cuptime.service /usr/lib/systemd/system/cuptime-sync.service /usr/lib/systemd/system/cuptime-sync.timer
+          test -f /usr/lib/systemd/system/cuptime.timer
+          systemd-analyze verify --man=no /usr/lib/systemd/system/cuptime.service /usr/lib/systemd/system/cuptime-sync.service /usr/lib/systemd/system/cuptime.timer
           su -s /bin/sh cuptime -c "cuptime -x"
           cuptime
 
