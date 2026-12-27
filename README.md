@@ -101,17 +101,25 @@ cuptime -t -p -k
 - `make`
 - `sqlite` (`libsqlite3` headers and library)
 
-### Build from Source
+### Debian / Raspberry Pi OS (`.deb`)
+Prebuilt `.deb` packages for `amd64` and `arm64` (Raspberry Pi) are attached to every [GitHub Release](https://github.com/tkuschel/cuptime/releases).
+
+Download the appropriate package for your architecture and install it via `apt`:
 ```bash
-make
-sudo make PREFIX=/usr install
+sudo apt install ./cuptime_*_arm64.deb   # or amd64
+```
+The package automatically creates the `cuptime` system user, sets up `/var/lib/cuptime`, and installs the `systemd` units.
+
+Enable and start the `systemd` units:
+```bash
+sudo systemctl enable --now cuptime.service cuptime.timer
 ```
 
-Create the dedicated `cuptime` system user, prepare `/var/lib/cuptime`, and enable the `systemd` units:
+To build the `.deb` package locally from source:
 ```bash
-sudo useradd -r -s /usr/bin/nologin -d /var/lib/cuptime -m cuptime
-sudo chmod 755 /var/lib/cuptime
-sudo systemctl enable --now cuptime.service cuptime.timer
+sudo apt install build-essential debhelper libsqlite3-dev
+dpkg-buildpackage -us -uc -b
+sudo apt install ../cuptime_*.deb
 ```
 
 ### Arch Linux (`PKGBUILD`)
@@ -123,6 +131,19 @@ This builds the package, creates the `cuptime` system user, sets up `/var/lib/cu
 
 Enable and start the `systemd` units:
 ```bash
+sudo systemctl enable --now cuptime.service cuptime.timer
+```
+
+### Build from Source
+```bash
+make
+sudo make PREFIX=/usr install
+```
+
+Create the dedicated `cuptime` system user, prepare `/var/lib/cuptime`, and enable the `systemd` units:
+```bash
+sudo useradd -r -s /usr/bin/nologin -d /var/lib/cuptime -m cuptime
+sudo chmod 755 /var/lib/cuptime
 sudo systemctl enable --now cuptime.service cuptime.timer
 ```
 
