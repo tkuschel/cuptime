@@ -206,8 +206,8 @@ jobs:
           apt-get install -y --no-install-recommends gh ca-certificates
           TAG="${GITHUB_REF#refs/tags/}"
           for i in $(seq 1 12); do
-            if gh release view "${TAG}" >/dev/null 2>&1; then
-              gh release upload "${TAG}" /tmp/deb-out/cuptime_*_${{ matrix.arch }}.deb --clobber
+            if gh release view "${TAG}" -R "${GITHUB_REPOSITORY}" >/dev/null; then
+              gh release upload "${TAG}" /tmp/deb-out/cuptime_*_${{ matrix.arch }}.deb -R "${GITHUB_REPOSITORY}" --clobber
               exit 0
             fi
             echo "Waiting for GitHub Release ${TAG} to be created..."
