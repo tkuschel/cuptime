@@ -106,12 +106,13 @@ Prebuilt `.deb` packages for `amd64` and `arm64` (Raspberry Pi) are attached to 
 
 Download the appropriate package for your architecture and install it via `apt`:
 ```bash
-sudo apt install ./cuptime_*_arm64.deb   # or amd64
+sudo apt install ./cuptime_*_amd64.deb   # or arm64 for Raspberry Pi
 ```
-The package automatically creates the `cuptime` system user, sets up `/var/lib/cuptime`, and installs the `systemd` units.
+The package automatically creates the `cuptime` system user, sets up `/var/lib/cuptime`, and installs, enables, and starts the `systemd` units.
 
-Enable and start the `systemd` units:
+To check the status or manually manage the `systemd` units:
 ```bash
+systemctl status cuptime.timer
 sudo systemctl enable --now cuptime.service cuptime.timer
 ```
 
