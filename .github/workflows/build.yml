@@ -8,6 +8,10 @@ on:
     branches: [ master ]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -201,7 +205,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends gh
           TAG="${GITHUB_REF#refs/tags/}"
-          for i in 1 2 3 4 5; do
+          for i in $(seq 1 12); do
             if gh release view "${TAG}" >/dev/null 2>&1; then
               gh release upload "${TAG}" /tmp/deb-out/cuptime_*_${{ matrix.arch }}.deb --clobber
               exit 0

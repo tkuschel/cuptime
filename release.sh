@@ -151,17 +151,21 @@ else
 	git tag -a "${TAG}" -m "Release ${TAG}"
 fi
 
-# 6. Push to GitHub and upload release tarball asset
+# 6. Push master first, create GitHub Release (so it exists before tag workflow triggers), then push tags
 if [[ "$DRY_RUN" == true ]]; then
-	echo "[dry-run] Would run: git push origin master --tags"
-	echo "[dry-run] Would run: gh release create \"${TAG}\" \"arch/cuptime-${VERSION}.tar.gz\" --title \"Release ${TAG}\" --generate-notes"
+	echo "[dry-run] Would run: git push origin master"
+	echo "[dry-run] Would run: gh release create \"${TAG}\" \"arch/cuptime-${VERSION}.tar.gz\" --target master --title \"Release ${TAG}\" --generate-notes"
+	echo "[dry-run] Would run: git push origin --tags"
 	echo "==> Dry-run completed successfully. Nothing was changed."
 else
-	echo "==> Pushing to GitHub and creating release ${TAG}..."
-	git push origin master --tags
+	echo "==> Pushing master to GitHub and creating release ${TAG}..."
+	git push origin master
 
 	gh release create "${TAG}" "arch/cuptime-${VERSION}.tar.gz" \
+		--target master \
 		--title "Release ${TAG}" \
 		--generate-notes
+
+	git push origin --tags
 	echo "Release ${TAG} uploaded to GitHub!"
 fi
