@@ -104,7 +104,17 @@ cuptime -t -p -k
 ### Debian / Raspberry Pi OS (`.deb`)
 Prebuilt `.deb` packages for `amd64` and `arm64` (Raspberry Pi) are attached to every [GitHub Release](https://github.com/tkuschel/cuptime/releases).
 
-Download the appropriate package for your architecture and install it via `apt`:
+Download and install the latest release directly via `curl` and `apt` (automatically detects `amd64` or `arm64`):
+```bash
+ARCH=\$(dpkg --print-architecture) && \
+URL=\$(curl -fsSL https://https://github.com/repos/tkuschel/cuptime/releases/latest \
+  | grep -oE "https://[^\"]+_\${ARCH}\.deb") && \
+curl -fL "\(URL" -o "/tmp/cuptime_latest_\){ARCH}.deb" && \
+sudo apt install -y "/tmp/cuptime_latest_\${ARCH}.deb" && \
+rm -f "/tmp/cuptime_latest_\${ARCH}.deb"
+```
+
+Alternatively, download the package manually from the release page and install it via `apt`:
 ```bash
 sudo apt install ./cuptime_*_amd64.deb   # or arm64 for Raspberry Pi
 ```
