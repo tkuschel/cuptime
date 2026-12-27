@@ -2,7 +2,7 @@
 *.o
 *.a
 *.so
-cuptime
+/cuptime
 
 # Editor & backup files
 *~
@@ -18,10 +18,19 @@ cuptime
 *.sqlite
 
 # Arch Linux makepkg & release archives
-arch/src/
-arch/pkg/
+/arch/src/
+/arch/pkg/
 *.tar.gz
 *.tar.zst
 *.tar.xz
 *.pkg.tar.*
 *.zip
+
+# Debian packaging build artifacts
+/debian/.debhelper/
+/debian/cuptime/
+/debian/tmp/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/*.debhelper.log
+/debian/*.substvars
