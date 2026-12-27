@@ -34,3 +34,6 @@
 /debian/files
 /debian/*.debhelper.log
 /debian/*.substvars
+*.deb
+/dist/
+/debian/copyright

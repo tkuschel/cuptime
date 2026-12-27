@@ -1,0 +1,10 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: cuptime
+Upstream-Contact: Thomas Kuschel OE3TKT <oe1tkt@gmail.com>
+Source: https://github.com/tkuschel/cuptime
+
+Files: *
+Copyright: 2026 Thomas Kuschel OE3TKT
+License: MIT
+
+License: MIT

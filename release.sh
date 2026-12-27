@@ -81,17 +81,29 @@ fi
 
 echo "==> Bumping version to ${VERSION}..."
 MAN_DATE=$(LC_ALL=C date +"%B %Y")
+DEB_DATE=$(LC_ALL=C date -R)
 
 if [[ "$DRY_RUN" == true ]]; then
 	echo "[dry-run] Would update cuptime.h -> CUPTIME_VERSION = \"${VERSION}\""
 	echo "[dry-run] Would update cuptime.1 -> \"${MAN_DATE}\" \"cuptime ${VERSION}\""
 	echo "[dry-run] Would update arch/PKGBUILD -> pkgver=${VERSION}, pkgrel=1"
+	echo "[dry-run] Would prepend version ${VERSION} (${DEB_DATE}) to debian/changelog"
 else
 	# 2. Update version numbers across all relevant project files
 	sed -i -E "s/^static constexpr char CUPTIME_VERSION\[\] = \".*\";/static constexpr char CUPTIME_VERSION[] = \"${VERSION}\";/" cuptime.h
 	sed -i -E "s/^(\.TH CUPTIME 1 \")[^\"]*(\" \"cuptime )[^\"]*(\".*)/\1${MAN_DATE}\2${VERSION}\3/" cuptime.1
 	sed -i -E "s/^pkgver=.*/pkgver=${VERSION}/" arch/PKGBUILD
 	sed -i -E "s/^pkgrel=.*/pkgrel=1/" arch/PKGBUILD
+
+	{
+		echo "cuptime (${VERSION}) unstable; urgency=medium"
+		echo ""
+		echo "  * Release ${VERSION}."
+		echo ""
+		echo " -- Thomas Kuschel <oe1tkt@gmail.com>  ${DEB_DATE}"
+		echo ""
+		cat debian/changelog
+	} > debian/changelog.tmp && mv debian/changelog.tmp debian/changelog
 fi
 
 # 3. Build a clean source tarball (with root directory cuptime-VERSION)
@@ -101,6 +113,9 @@ rm -rf arch/src arch/pkg arch/*.tar.* arch/*.pkg.tar.*
 tar --exclude='./arch/src' \
 	--exclude='./arch/pkg' \
 	--exclude='./arch/*.tar.*' \
+	--exclude='./debian' \
+	--exclude='./dist' \
+	--exclude='./*.deb' \
 	--exclude='./.git' \
 	--exclude='./.gitea' \
 	--exclude='./.github' \
@@ -127,11 +142,11 @@ fi
 
 # 5. Create Git commit and annotated tag
 if [[ "$DRY_RUN" == true ]]; then
-	echo "[dry-run] Would run: git add cuptime.h cuptime.1 arch/PKGBUILD arch/.SRCINFO"
+	echo "[dry-run] Would run: git add cuptime.h cuptime.1 arch/PKGBUILD arch/.SRCINFO debian/changelog"
 	echo "[dry-run] Would run: git commit -m \"Release ${TAG}\""
 	echo "[dry-run] Would run: git tag -a \"${TAG}\" -m \"Release ${TAG}\""
 else
-	git add cuptime.h cuptime.1 arch/PKGBUILD arch/.SRCINFO
+	git add cuptime.h cuptime.1 arch/PKGBUILD arch/.SRCINFO debian/changelog
 	git commit -m "Release ${TAG}"
 	git tag -a "${TAG}" -m "Release ${TAG}"
 fi

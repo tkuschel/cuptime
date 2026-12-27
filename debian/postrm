@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "purge" ]; then
+    rm -rf /var/lib/cuptime
+    if getent passwd cuptime >/dev/null; then
+        deluser --system --quiet cuptime || true
+    fi
+    if getent group cuptime >/dev/null; then
+        delgroup --system --quiet cuptime || true
+    fi
+fi
+
+#DEBHELPER#
+exit 0

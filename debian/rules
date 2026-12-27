@@ -1,0 +1,18 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+export DEB_CFLAGS_MAINT_APPEND = $(shell dpkg-buildflags --get CPPFLAGS)
+
+%:
+	dh $@
+
+override_dh_auto_test:
+
+override_dh_installdocs:
+	cp debian/copyright.in debian/copyright
+	tail -n +5 LICENSE | sed 's/^$$/./; s/^/ /' >> debian/copyright
+	dh_installdocs
+
+override_dh_auto_clean:
+	rm -f debian/copyright
+	dh_auto_clean

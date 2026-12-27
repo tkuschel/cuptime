@@ -1,0 +1,15 @@
+Source: cuptime
+Section: utils
+Priority: optional
+Maintainer: Thomas Kuschel <oe1tkt@gmail.com>
+Build-Depends: debhelper-compat (= 13), libsqlite3-dev, gcc (>= 4:14) | clang (>= 1:18)
+Standards-Version: 4.6.2
+Homepage: https://github.com/tkuschel/cuptime
+
+Package: cuptime
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, adduser
+Description: Fast, lightweight C (C23) replacement for tuptime
+ Tracks historical and statistical system uptime, shutdown status,
+ suspend/sleep duration, and downtime on Linux using an SQLite
+ database compatible with tuptime.

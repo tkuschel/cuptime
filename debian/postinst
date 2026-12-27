@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    if ! getent passwd cuptime >/dev/null; then
+        adduser --system --group --no-create-home --home /var/lib/cuptime --shell /usr/sbin/nologin cuptime
+    fi
+    mkdir -p /var/lib/cuptime
+    chown cuptime:cuptime /var/lib/cuptime
+    chmod 755 /var/lib/cuptime
+fi
+
+#DEBHELPER#
+exit 0
