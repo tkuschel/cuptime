@@ -203,7 +203,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends gh
+          apt-get install -y --no-install-recommends gh ca-certificates
           TAG="${GITHUB_REF#refs/tags/}"
           for i in $(seq 1 12); do
             if gh release view "${TAG}" >/dev/null 2>&1; then
