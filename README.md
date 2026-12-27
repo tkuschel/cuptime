@@ -106,12 +106,11 @@ Prebuilt `.deb` packages for `amd64` and `arm64` (Raspberry Pi) are attached to 
 
 Download and install the latest release directly via `curl` and `apt` (automatically detects `amd64` or `arm64`):
 ```bash
-ARCH=\$(dpkg --print-architecture) && \
-URL=\$(curl -fsSL https://https://github.com/repos/tkuschel/cuptime/releases/latest \
-  | grep -oE "https://[^\"]+_\${ARCH}\.deb") && \
-curl -fL "\(URL" -o "/tmp/cuptime_latest_\){ARCH}.deb" && \
-sudo apt install -y "/tmp/cuptime_latest_\${ARCH}.deb" && \
-rm -f "/tmp/cuptime_latest_\${ARCH}.deb"
+ARCH=$(dpkg --print-architecture) && \
+TAG=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/tkuschel/cuptime/releases/latest | awk -F/ '{print $NF}') && \
+curl -fL "https://github.com/tkuschel/cuptime/releases/download/${TAG}/cuptime_${TAG#v}_${ARCH}.deb" -o "/tmp/cuptime_${TAG#v}_${ARCH}.deb" && \
+sudo apt install -y "/tmp/cuptime_${TAG#v}_${ARCH}.deb" && \
+rm -f "/tmp/cuptime_${TAG#v}_${ARCH}.deb"
 ```
 
 Alternatively, download the package manually from the release page and install it via `apt`:
