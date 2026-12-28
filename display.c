@@ -61,7 +61,7 @@ static void fmt_dur_human(int64_t sec, bool compat_pad, bool use_years, char *bu
 		snprintf(buf, len, "%" PRId64 "s", s);
 }
 
-static void fmt_dur(int64_t sec, const DisplayOptions *opts, bool use_years, char *buf, size_t len)
+static void fmt_dur(int64_t sec, const struct display_options *opts, bool use_years, char *buf, size_t len)
 {
 	if (opts->seconds_mode)
 		snprintf(buf, len, "%" PRId64 "s", sec < 0 ? 0 : sec);
@@ -69,7 +69,7 @@ static void fmt_dur(int64_t sec, const DisplayOptions *opts, bool use_years, cha
 		fmt_dur_human(sec, opts->format == FORMAT_COMPAT, use_years, buf, len);
 }
 
-static int dur_len(int64_t sec, const DisplayOptions *opts)
+static int dur_len(int64_t sec, const struct display_options *opts)
 {
 	if (sec < 0)
 		sec = 0;
@@ -84,7 +84,7 @@ static int dur_len(int64_t sec, const DisplayOptions *opts)
 	return digits_i64(sec) + 1;
 }
 
-static void fmt_ts(int64_t ts, const DisplayOptions *opts, char *buf, size_t len)
+static void fmt_ts(int64_t ts, const struct display_options *opts, char *buf, size_t len)
 {
 	if (ts <= 0) {
 		snprintf(buf, len, "None");
@@ -101,7 +101,7 @@ static void fmt_ts(int64_t ts, const DisplayOptions *opts, char *buf, size_t len
 	strftime(buf, len, "%Y-%m-%d %H:%M:%S", &tm_info);
 }
 
-static void format_row(const BootRecord *r, size_t idx, const DisplayOptions *opts, struct formatted_row *out)
+static void format_row(const struct boot_record *r, size_t idx, const struct display_options *opts, struct formatted_row *out)
 {
 	snprintf(out->no, sizeof(out->no), "%" PRId64, r->startup);
 	fmt_ts(r->btime, opts, out->btime, sizeof(out->btime));
@@ -154,7 +154,7 @@ static void print_csv_field(const char *str, char delim, bool is_last)
 	putchar(is_last ? '\n' : delim);
 }
 
-void display_compact(const BootRecord *recs, size_t count, const DisplayOptions *opts)
+void display_compact(const struct boot_record *recs, size_t count, const struct display_options *opts)
 {
 	if (count == 0) {
 		printf("No boot records found.\n");
@@ -166,7 +166,7 @@ void display_compact(const BootRecord *recs, size_t count, const DisplayOptions 
 	int64_t max_up = 0, max_down = 0;
 
 	for (size_t i = 0; i < count; i++) {
-		const BootRecord *r = &recs[i];
+		const struct boot_record *r = &recs[i];
 
 		total_up += r->uptime;
 		total_rn += r->rntime;
@@ -188,7 +188,7 @@ void display_compact(const BootRecord *recs, size_t count, const DisplayOptions 
 	double up_pct = (life > 0) ? (100.0 * (double)total_up / (double)life) : 100.0;
 	double down_pct = (life > 0) ? (100.0 * (double)total_down / (double)life) : 0.0;
 
-	const BootRecord *cur = &recs[count - 1];
+	const struct boot_record *cur = &recs[count - 1];
 	char b1[64], b2[64], b3[64], b4[64];
 
 	fmt_ts(recs[0].btime, opts, b1, sizeof(b1));
@@ -228,7 +228,7 @@ void display_compact(const BootRecord *recs, size_t count, const DisplayOptions 
 		printf("Boot ID:   %s\n", cur->bootid);
 }
 
-void display_compat(const BootRecord *recs, size_t count, const DisplayOptions *opts)
+void display_compat(const struct boot_record *recs, size_t count, const struct display_options *opts)
 {
 	if (count == 0) {
 		printf("No boot records found.\n");
@@ -241,7 +241,7 @@ void display_compat(const BootRecord *recs, size_t count, const DisplayOptions *
 	int64_t max_down = 0, max_down_ts = 0;
 
 	for (size_t i = 0; i < count; i++) {
-		const BootRecord *r = &recs[i];
+		const struct boot_record *r = &recs[i];
 
 		total_up += r->uptime;
 		total_rn += r->rntime;
@@ -261,14 +261,14 @@ void display_compat(const BootRecord *recs, size_t count, const DisplayOptions *
 			total_down += r->downtime;
 			if (r->downtime >= max_down) {
 				max_down = r->downtime;
-				const BootRecord *prev = &recs[i - 1];
+				const struct boot_record *prev = &recs[i - 1];
 
 				max_down_ts = (prev->endst == 1 && prev->offbtime > 0) ? prev->offbtime : r->btime;
 			}
 		}
 	}
 
-	const BootRecord *cur = &recs[count - 1];
+	const struct boot_record *cur = &recs[count - 1];
 	int64_t life = (cur->btime + cur->uptime) - recs[0].btime;
 
 	if (life < total_up + total_down)
@@ -322,7 +322,7 @@ void display_compat(const BootRecord *recs, size_t count, const DisplayOptions *
 }
 
 
-void display_table(const BootRecord *recs, size_t count, const DisplayOptions *opts)
+void display_table(const struct boot_record *recs, size_t count, const struct display_options *opts)
 {
 	if (count == 0) {
 		printf("No boot records found.\n");
@@ -342,7 +342,7 @@ void display_table(const BootRecord *recs, size_t count, const DisplayOptions *o
 	int w_slp = 8;                                  /* "Sleeping" */
 
 	for (size_t i = 0; i < count; i++) {
-		const BootRecord *r = &recs[i];
+		const struct boot_record *r = &recs[i];
 		int l;
 
 		if (opts->seconds_mode) {
@@ -396,7 +396,7 @@ void display_table(const BootRecord *recs, size_t count, const DisplayOptions *o
 
 	for (size_t i = 0; i < count; i++) {
 		size_t idx = opts->reverse_mode ? (count - 1 - i) : i;
-		const BootRecord *r = &recs[idx];
+		const struct boot_record *r = &recs[idx];
 
 		format_row(r, idx, opts, &row);
 
@@ -417,7 +417,7 @@ void display_table(const BootRecord *recs, size_t count, const DisplayOptions *o
 	}
 }
 
-void display_list(const BootRecord *recs, size_t count, const DisplayOptions *opts)
+void display_list(const struct boot_record *recs, size_t count, const struct display_options *opts)
 {
 	if (count == 0) {
 		printf("No boot records found.\n");
@@ -428,7 +428,7 @@ void display_list(const BootRecord *recs, size_t count, const DisplayOptions *op
 
 	for (size_t i = 0; i < count; i++) {
 		size_t idx = opts->reverse_mode ? (count - 1 - i) : i;
-		const BootRecord *r = &recs[idx];
+		const struct boot_record *r = &recs[idx];
 
 		fmt_ts(r->btime, opts, b1, sizeof(b1));
 		printf("Startup:   %" PRId64 "  at  %s\n", r->startup, b1);
@@ -465,7 +465,7 @@ void display_list(const BootRecord *recs, size_t count, const DisplayOptions *op
 	}
 }
 
-void display_csv(const BootRecord *recs, size_t count, const DisplayOptions *opts)
+void display_csv(const struct boot_record *recs, size_t count, const struct display_options *opts)
 {
 	char delim = opts->delimiter;
 	bool has_extra = opts->power_mode || opts->bootid_mode || opts->kernel_mode;
@@ -491,7 +491,7 @@ void display_csv(const BootRecord *recs, size_t count, const DisplayOptions *opt
 
 	for (size_t i = 0; i < count; i++) {
 		size_t idx = opts->reverse_mode ? (count - 1 - i) : i;
-		const BootRecord *r = &recs[idx];
+		const struct boot_record *r = &recs[idx];
 
 		format_row(r, idx, opts, &row);
 

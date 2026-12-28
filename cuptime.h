@@ -17,45 +17,50 @@ static constexpr int MAX_DECIMALS = 12;
 static constexpr size_t BOOTID_LEN = 40;
 static constexpr size_t KERNEL_LEN = 256;
 
-typedef enum {
+enum output_format {
 	FORMAT_DEFAULT = 0,
 	FORMAT_COMPAT,
 	FORMAT_TABLE,
 	FORMAT_LIST,
 	FORMAT_CSV,
-} OutputFormat;
+};
 
+enum end_filter {
+	END_FILTER_ALL = 0,
+	END_FILTER_OK,
+	END_FILTER_BAD,
+	END_FILTER_RUN,
+};
 
-typedef struct {
+struct boot_record {
 	int64_t startup;
-	char bootid[BOOTID_LEN];
 	int64_t btime;
 	int64_t uptime;
 	int64_t rntime;
 	int64_t slptime;
 	int64_t offbtime;
-	int endst;
 	int64_t downtime;
+	int endst;
+	char bootid[BOOTID_LEN];
 	char kernel[KERNEL_LEN];
-} BootRecord;
+};
 
-typedef struct {
-	OutputFormat format;
-	char delimiter;
-	bool reverse_mode;
-	bool seconds_mode;
-	bool power_mode;
-	bool kernel_mode;
-	bool bootid_mode;
+struct display_options {
+	enum output_format format;
 	int decimals;
-} DisplayOptions;
+	char delimiter;
+	bool reverse_mode : 1;
+	bool seconds_mode : 1;
+	bool power_mode : 1;
+	bool kernel_mode : 1;
+	bool bootid_mode : 1;
+};
 
-int db_sync_and_load(const char *db_path, bool write_mode, bool graceful, bool kernel_mode, BootRecord **out_recs, size_t *out_count);
-
-void display_compact(const BootRecord *recs, size_t count, const DisplayOptions *opts);
-void display_compat(const BootRecord *recs, size_t count, const DisplayOptions *opts);
-void display_table(const BootRecord *recs, size_t count, const DisplayOptions *opts);
-void display_list(const BootRecord *recs, size_t count, const DisplayOptions *opts);
-void display_csv(const BootRecord *recs, size_t count, const DisplayOptions *opts);
+int db_sync_and_load(const char *db_path, bool write_mode, bool graceful, bool kernel_mode, struct boot_record **out_recs, size_t *out_count);
+void display_compact(const struct boot_record *recs, size_t count, const struct display_options *opts);
+void display_compat(const struct boot_record *recs, size_t count, const struct display_options *opts);
+void display_table(const struct boot_record *recs, size_t count, const struct display_options *opts);
+void display_list(const struct boot_record *recs, size_t count, const struct display_options *opts);
+void display_csv(const struct boot_record *recs, size_t count, const struct display_options *opts);
 
 #endif

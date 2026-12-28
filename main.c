@@ -1,37 +1,50 @@
 // SPDX-License-Identifier: MIT
 #include "cuptime.h"
+#include <ctype.h>
 #include <errno.h>
 #include <getopt.h>
+#include <inttypes.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+
+enum {
+	OPT_TSINCE = 1000,
+	OPT_TUNTIL,
+	OPT_END,
+};
 
 static void print_help(const char *prog)
 {
-	printf("Usage: %s [OPTIONS]\n\n"
-		"Fast, lightweight C system uptime tracker compatible with tuptime.\n\n"
-		"Options:\n"
-		"  -C, --compat             Output summary in 1:1 tuptime-compatible format\n"
-		"  -t, --table              Print all boot records as a formatted table\n"
-		"  -l, --list               Print all boot records as a chronological list\n"
-		"  -c, --csv                Output all boot records as CSV (alias for --format csv)\n"
-		"  -F, --format <fmt>       Output format: default, compat, table, list, csv\n"
-		"  -D, --delimiter <char>   CSV field delimiter (default: ',', supports '\\t')\n"
-		"  -r, --reverse            Reverse output order (newest entries first)\n"
-		"  -e, --dec <N>            Decimal places for percentages (0-%d, default: %d)\n"
-		"  -s, --seconds            Display durations and timestamps as raw seconds\n"
-		"  -p, --power              Include active (running) and sleeping breakdown\n"
-		"  -k, --kernel             Include kernel information (sysname-release-machine)\n"
-		"  -b, --bootid             Include kernel boot UUIDs\n"
-		"  -f, --file <path>        Database file path (default: %s)\n"
-		"  -x, --silent             Update database silently without output\n"
-		"  -g, --graceful           Record a clean shutdown (endst = 1)\n"
-		"  -v, --version            Show version information\n"
-		"  -h, --help               Show help message\n",
-		prog, MAX_DECIMALS, DEFAULT_DECIMALS, DEFAULT_DB);
+	printf("Usage: %s [OPTIONS]\n\n", prog);
+	printf("Fast, lightweight C system uptime tracker compatible with tuptime.\n\n");
+	printf("Options:\n");
+	printf("  -C, --compat             Output summary in 1:1 tuptime-compatible format\n");
+	printf("  -t, --table              Print all boot records as a formatted table\n");
+	printf("  -l, --list               Print all boot records as a chronological list\n");
+	printf("  -c, --csv                Output all boot records as CSV (alias for --format csv)\n");
+	printf("  -F, --format <fmt>       Output format: default, compat, table, list, csv\n");
+	printf("  -D, --delimiter <char>   CSV field delimiter (default: ',', supports '\\t')\n");
+	printf("  -r, --reverse            Reverse output order (newest entries first)\n");
+	printf("      --tsince <time>      Filter records starting at timestamp/date (e.g. -7d, 2026-12-01)\n");
+	printf("      --tuntil <time>      Filter records up to timestamp/date\n");
+	printf("      --end <status>       Filter by shutdown status: ok, bad, run\n");
+	printf("  -e, --dec <N>            Decimal places for percentages (0-%d, default: %d)\n",
+	       MAX_DECIMALS, DEFAULT_DECIMALS);
+	printf("  -s, --seconds            Display durations and timestamps as raw seconds\n");
+	printf("  -p, --power              Include active (running) and sleeping breakdown\n");
+	printf("  -k, --kernel             Include kernel information (sysname-release-machine)\n");
+	printf("  -b, --bootid             Include kernel boot UUIDs\n");
+	printf("  -f, --file <path>        Database file path (default: %s)\n", DEFAULT_DB);
+	printf("  -x, --silent             Update database silently without output\n");
+	printf("  -g, --graceful           Record a clean shutdown (endst = 1)\n");
+	printf("  -v, --version            Show version information\n");
+	printf("  -h, --help               Show help message\n");
 }
 
-static bool parse_format(const char *arg, OutputFormat *out_fmt)
+static bool parse_format(const char *arg, enum output_format *out_fmt)
 {
 	if (strcmp(arg, "default") == 0)
 		*out_fmt = FORMAT_DEFAULT;
@@ -49,17 +62,202 @@ static bool parse_format(const char *arg, OutputFormat *out_fmt)
 	return true;
 }
 
+static bool parse_end_filter(const char *arg, enum end_filter *out_end)
+{
+	if (strcmp(arg, "ok") == 0 || strcmp(arg, "OK") == 0)
+		*out_end = END_FILTER_OK;
+	else if (strcmp(arg, "bad") == 0 || strcmp(arg, "BAD") == 0)
+		*out_end = END_FILTER_BAD;
+	else if (strcmp(arg, "run") == 0 || strcmp(arg, "RUN") == 0)
+		*out_end = END_FILTER_RUN;
+	else
+		return false;
+
+	return true;
+}
+
+static bool parse_time_arg(const char *arg, int64_t now, int64_t *out_ts)
+{
+	if (!arg || *arg == '\0')
+		return false;
+
+	/* Relative offset: -7d, -24h, -30m, -60s */
+	if (arg[0] == '-' && isdigit((unsigned char)arg[1])) {
+		char *endptr = nullptr;
+
+		errno = 0;
+		long long val = strtoll(arg + 1, &endptr, 10);
+
+		if (errno == ERANGE || val < 0 || !endptr || endptr[1] != '\0')
+			return false;
+
+		int64_t mult = 0;
+
+		switch (endptr[0]) {
+		case 's':
+			mult = 1;
+			break;
+		case 'm':
+			mult = 60;
+			break;
+		case 'h':
+			mult = 3600;
+			break;
+		case 'd':
+			mult = 86400;
+			break;
+		default:
+			return false;
+		}
+		*out_ts = now - (int64_t)val * mult;
+		return true;
+	}
+
+	/* Pure Unix timestamp (digits only) */
+	bool all_digits = true;
+
+	for (const char *p = arg; *p; p++) {
+		if (!isdigit((unsigned char)*p)) {
+			all_digits = false;
+			break;
+		}
+	}
+	if (all_digits) {
+		char *endptr = nullptr;
+
+		errno = 0;
+		long long val = strtoll(arg, &endptr, 10);
+
+		if (errno == ERANGE || *endptr != '\0')
+			return false;
+		*out_ts = (int64_t)val;
+		return true;
+	}
+
+	/* ISO date/datetime: YYYY-MM-DD[ HH:MM:SS] or YYYY-MM-DD[THH:MM:SS] */
+	int yr = 0, mon = 0, day = 0, hr = 0, min = 0, sec = 0;
+	int n = sscanf(arg, "%d-%d-%d %d:%d:%d", &yr, &mon, &day, &hr, &min, &sec);
+
+	if (n < 3)
+		n = sscanf(arg, "%d-%d-%dT%d:%d:%d", &yr, &mon, &day, &hr, &min, &sec);
+
+	if (n != 3 && n != 6)
+		return false;
+
+	struct tm tm_val = {
+		.tm_year = yr - 1900,
+		.tm_mon = mon - 1,
+		.tm_mday = day,
+		.tm_hour = hr,
+		.tm_min = min,
+		.tm_sec = sec,
+		.tm_isdst = -1,
+	};
+
+	time_t t = mktime(&tm_val);
+
+	if (t == (time_t)-1)
+		return false;
+
+	*out_ts = (int64_t)t;
+	return true;
+}
+
+static void filter_records(struct boot_record **recs_ptr, size_t *count_ptr,
+			   int64_t tsince, int64_t tuntil, enum end_filter end_flt)
+{
+	struct boot_record *recs = *recs_ptr;
+	size_t count = *count_ptr;
+
+	if (count == 0)
+		return;
+
+	size_t out_n = 0;
+
+	for (size_t i = 0; i < count; i++) {
+		struct boot_record r = recs[i];
+		int64_t orig_up = r.uptime > 0 ? r.uptime : 0;
+		int64_t end_ts = (r.endst == -1) ? (r.btime + orig_up) : r.offbtime;
+
+		if (end_ts < r.btime)
+			end_ts = r.btime;
+
+		/* Time window check */
+		if (tsince >= 0 && end_ts < tsince)
+			continue;
+		if (tuntil >= 0 && r.btime > tuntil)
+			continue;
+
+		/* Clamp boot interval to [tsince, tuntil] */
+		int64_t eff_start = (tsince >= 0 && r.btime < tsince) ? tsince : r.btime;
+		int64_t eff_end = (tuntil >= 0 && end_ts > tuntil) ? tuntil : end_ts;
+		int64_t eff_up = eff_end - eff_start;
+
+		if (eff_up < 0)
+			eff_up = 0;
+
+		if (eff_up != orig_up) {
+			r.btime = eff_start;
+			if (r.endst != -1)
+				r.offbtime = eff_end;
+			if (orig_up > 0) {
+				r.rntime = (int64_t)((double)r.rntime * (double)eff_up / (double)orig_up);
+				r.slptime = eff_up - r.rntime;
+				if (r.slptime < 0)
+					r.slptime = 0;
+			} else {
+				r.rntime = eff_up;
+				r.slptime = 0;
+			}
+			r.uptime = eff_up;
+		}
+
+		if (out_n == 0) {
+			r.downtime = 0;
+		} else {
+			int64_t prev_end = (recs[out_n - 1].endst == -1)
+				? (recs[out_n - 1].btime + recs[out_n - 1].uptime)
+				: recs[out_n - 1].offbtime;
+			int64_t dt = r.btime - prev_end;
+
+			r.downtime = dt > 0 ? dt : 0;
+		}
+
+		recs[out_n++] = r;
+	}
+
+	/* Apply shutdown status filter (--end) */
+	if (end_flt != END_FILTER_ALL) {
+		size_t kept = 0;
+
+		for (size_t i = 0; i < out_n; i++) {
+			bool match = (end_flt == END_FILTER_OK && recs[i].endst == 1) ||
+				     (end_flt == END_FILTER_BAD && recs[i].endst == 0) ||
+				     (end_flt == END_FILTER_RUN && recs[i].endst == -1);
+			if (match)
+				recs[kept++] = recs[i];
+		}
+		out_n = kept;
+	}
+
+	*count_ptr = out_n;
+}
+
 int main(int argc, char **argv)
 {
 	const char *db_path = DEFAULT_DB;
+	int64_t now = (int64_t)time(nullptr);
+	int64_t tsince = -1;
+	int64_t tuntil = -1;
+	enum end_filter end_flt = END_FILTER_ALL;
+	int format_count = 0;
 	bool silent_mode = false;
 	bool graceful_mode = false;
-	int format_count = 0;
 
-	DisplayOptions opts = {
+	struct display_options opts = {
 		.format = FORMAT_DEFAULT,
-		.delimiter = ',',
 		.decimals = DEFAULT_DECIMALS,
+		.delimiter = ',',
 	};
 
 	static const struct option long_opts[] = {
@@ -70,6 +268,9 @@ int main(int argc, char **argv)
 		{"format",    required_argument, nullptr, 'F'},
 		{"delimiter", required_argument, nullptr, 'D'},
 		{"reverse",   no_argument,       nullptr, 'r'},
+		{"tsince",    required_argument, nullptr, OPT_TSINCE},
+		{"tuntil",    required_argument, nullptr, OPT_TUNTIL},
+		{"end",       required_argument, nullptr, OPT_END},
 		{"dec",       required_argument, nullptr, 'e'},
 		{"seconds",   no_argument,       nullptr, 's'},
 		{"power",     no_argument,       nullptr, 'p'},
@@ -124,6 +325,25 @@ int main(int argc, char **argv)
 			break;
 		case 'r':
 			opts.reverse_mode = true;
+			break;
+		case OPT_TSINCE:
+			if (!parse_time_arg(optarg, now, &tsince)) {
+				fprintf(stderr, "Invalid --tsince value: %s\n", optarg);
+				return 1;
+			}
+			break;
+		case OPT_TUNTIL:
+			if (!parse_time_arg(optarg, now, &tuntil)) {
+				fprintf(stderr, "Invalid --tuntil value: %s\n", optarg);
+				return 1;
+			}
+			break;
+		case OPT_END:
+			if (!parse_end_filter(optarg, &end_flt)) {
+				fprintf(stderr, "Invalid --end status: %s (expected ok, bad, run)\n",
+					optarg);
+				return 1;
+			}
 			break;
 		case 'e': {
 			char *endptr = nullptr;
@@ -181,14 +401,22 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
+	if (tsince >= 0 && tuntil >= 0 && tsince > tuntil) {
+		fprintf(stderr, "--tsince cannot be later than --tuntil\n");
+		return 1;
+	}
+
 	if (silent_mode || graceful_mode)
 		return db_sync_and_load(db_path, true, graceful_mode, true, nullptr, nullptr) != 0;
 
-	BootRecord *recs = nullptr;
+	struct boot_record *recs = nullptr;
 	size_t count = 0;
 
 	if (db_sync_and_load(db_path, false, false, opts.kernel_mode, &recs, &count) != 0)
 		return 1;
+
+	if (tsince >= 0 || tuntil >= 0 || end_flt != END_FILTER_ALL)
+		filter_records(&recs, &count, tsince, tuntil, end_flt);
 
 	switch (opts.format) {
 	case FORMAT_TABLE:
