@@ -107,7 +107,7 @@ cuptime -t --end bad
 | `-F <fmt>` | `--format <fmt>` | Output format: `default`, `compat`, `table`, `list`, `csv` |
 | `-D <char>` | `--delimiter <char>` | CSV field delimiter (default: `,`, supports `\t`) |
 | `-r` | `--reverse` | Reverse output order (newest entries first) |
-| | `--since <time>` | Filter records starting at Unix timestamp, ISO date (`YYYY-MM-DD`), or relative offset (`7d`, `24h`) (alias: `--tsince`) |
+| | `--since <time>` | Filter records starting at Unix timestamp, ISO date (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`), or relative offset (`7d`, `2w`, `6M`, `1y`, `24h`) (alias: `--tsince`) |
 | | `--until <time>` | Filter records up to Unix timestamp, ISO date, or relative offset (alias: `--tuntil`) |
 | | `--end <status>` | Filter by shutdown status: `ok`, `bad`, or `run` |
 | `-e <N>` | `--dec <N>` | Set decimal precision for percentages (`0`–`12`, default: `2`) |

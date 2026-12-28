@@ -3,9 +3,12 @@ BINDIR  ?= $(PREFIX)/bin
 MANDIR  ?= $(PREFIX)/share/man/man1
 UNITDIR ?= $(PREFIX)/lib/systemd/system
 
-CC         ?= cc
-STRIP      ?= strip
-CHECKPATCH ?= /usr/src/linux/scripts/checkpatch.pl
+CC             ?= cc
+STRIP          ?= strip
+CHECKPATCH     ?= /usr/src/linux/scripts/checkpatch.pl
+CODESPELL_DICT ?= $(firstword $(wildcard \
+	/usr/share/codespell/dictionary.txt \
+	/usr/lib/python3.*/site-packages/codespell_lib/data/dictionary.txt))
 
 CFLAGS  ?= -Os -flto -ffunction-sections -fdata-sections -fno-unwind-tables -fno-asynchronous-unwind-tables
 LDFLAGS ?= -flto -Wl,--gc-sections -Wl,--as-needed
@@ -13,7 +16,7 @@ LDLIBS   = -lsqlite3
 
 override CFLAGS += -std=c23 -Wall -Wextra -pedantic
 
-CHECKPATCH_FLAGS    = --no-tree -f
+CHECKPATCH_FLAGS = --no-tree -f $(if $(CODESPELL_DICT),--codespell --codespellfile $(CODESPELL_DICT))
 # CHECKPATCH_IGNORE_C = SPLIT_STRING
 # CHECKPATCH_IGNORE_H = FILE_PATH_CHANGES
 

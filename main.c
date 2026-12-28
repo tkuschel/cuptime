@@ -11,8 +11,8 @@
 #include <time.h>
 
 enum {
-	OPT_TSINCE = 1000,
-	OPT_TUNTIL,
+	OPT_SINCE = 1000,
+	OPT_UNTIL,
 	OPT_END,
 };
 
@@ -28,7 +28,7 @@ static void print_help(const char *prog)
 	printf("  -F, --format <fmt>       Output format: default, compat, table, list, csv\n");
 	printf("  -D, --delimiter <char>   CSV field delimiter (default: ',', supports '\\t')\n");
 	printf("  -r, --reverse            Reverse output order (newest entries first)\n");
-	printf("      --since <time>       Filter records starting at timestamp/date (e.g. 7d, 2026-12-01)\n");
+	printf("      --since <time>       Filter records starting at timestamp/date (e.g. 7d, 2w, 6M, 1y, 2026-12)\n");
 	printf("      --until <time>       Filter records up to timestamp/date\n");
 	printf("      --tsince <time>      Filter records starting at timestamp/date (e.g. -7d, 2026-12-01)\n");
 	printf("      --tuntil <time>      Filter records up to timestamp/date\n");
@@ -83,16 +83,20 @@ static bool parse_time_arg(const char *arg, int64_t now, int64_t *out_ts)
 	if (!arg || *arg == '\0')
 		return false;
 
-	/* Relative offset: 7d, 24h, 30m, 60s (also accepts optional leading '-') */
+	/* 1. Relative offset: 7d, 2w, 6M, 1y, 24h, 30m, 60s (optional leading '-') */
 	const char *rel = (arg[0] == '-') ? (arg + 1) : arg;
+	char *endptr = nullptr;
 
-	if (isdigit((unsigned char)rel[0])) {
-		char *endptr = nullptr;
+	errno = 0;
+	long long val = strtoll(rel, &endptr, 10);
 
-		errno = 0;
-		long long val = strtoll(rel, &endptr, 10);
-
-		if (errno != ERANGE && val >= 0 && endptr && endptr[0] != '\0' && endptr[1] == '\0') {
+	if (errno != ERANGE && endptr > rel && val >= 0) {
+		if (*endptr == '\0' && arg[0] != '-') {
+			if (endptr - rel != 4) {
+				*out_ts = (int64_t)val;
+				return true;
+			}
+		} else if (endptr[0] != '\0' && endptr[1] == '\0') {
 			int64_t mult = 1;
 
 			switch (endptr[0]) {
@@ -107,6 +111,15 @@ static bool parse_time_arg(const char *arg, int64_t now, int64_t *out_ts)
 			case 'd':
 				mult = 86400;
 				break;
+			case 'w':
+				mult = 7 * 86400;
+				break;
+			case 'M':
+				mult = 30 * 86400;
+				break;
+			case 'y':
+				mult = 365 * 86400;
+				break;
 			default:
 				return false;
 			}
@@ -115,35 +128,16 @@ static bool parse_time_arg(const char *arg, int64_t now, int64_t *out_ts)
 		}
 	}
 
-	/* Pure Unix timestamp (digits only) */
-	bool all_digits = true;
+	/* 2. ISO date/datetime: YYYY, YYYY-MM, YYYY-MM-DD[ HH:MM:SS] or YYYY-MM-DD[THH:MM:SS] */
+	int yr = 0, mon = 1, day = 1, hr = 0, min = 0, sec = 0;
+	char sep = 0;
+	int n = sscanf(arg, "%d-%d-%d%c%d:%d:%d", &yr, &mon, &day, &sep, &hr, &min, &sec);
 
-	for (const char *p = arg; *p; p++) {
-		if (!isdigit((unsigned char)*p)) {
-			all_digits = false;
-			break;
-		}
-	}
-	if (all_digits) {
-		char *endptr = nullptr;
+	if (n == 4 || (n >= 5 && sep != ' ' && sep != 'T') ||
+	    (n != 1 && n != 2 && n != 3 && n != 7))
+		return false;
 
-		errno = 0;
-		long long val = strtoll(arg, &endptr, 10);
-
-		if (errno == ERANGE || *endptr != '\0')
-			return false;
-		*out_ts = (int64_t)val;
-		return true;
-	}
-
-	/* ISO date/datetime: YYYY-MM-DD[ HH:MM:SS] or YYYY-MM-DD[THH:MM:SS] */
-	int yr = 0, mon = 0, day = 0, hr = 0, min = 0, sec = 0;
-	int n = sscanf(arg, "%d-%d-%d %d:%d:%d", &yr, &mon, &day, &hr, &min, &sec);
-
-	if (n < 3)
-		n = sscanf(arg, "%d-%d-%dT%d:%d:%d", &yr, &mon, &day, &hr, &min, &sec);
-
-	if (n != 3 && n != 6)
+	if (mon < 1 || mon > 12 || day < 1 || day > 31)
 		return false;
 
 	struct tm tm_val = {
@@ -166,7 +160,7 @@ static bool parse_time_arg(const char *arg, int64_t now, int64_t *out_ts)
 }
 
 static void filter_records(struct boot_record **recs_ptr, size_t *count_ptr,
-			   int64_t tsince, int64_t tuntil, enum end_filter end_flt)
+			   int64_t since, int64_t until, enum end_filter end_flt)
 {
 	struct boot_record *recs = *recs_ptr;
 	size_t count = *count_ptr;
@@ -185,14 +179,14 @@ static void filter_records(struct boot_record **recs_ptr, size_t *count_ptr,
 			end_ts = r.btime;
 
 		/* Time window check */
-		if (tsince >= 0 && end_ts < tsince)
+		if (since >= 0 && end_ts < since)
 			continue;
-		if (tuntil >= 0 && r.btime > tuntil)
+		if (until >= 0 && r.btime > until)
 			continue;
 
 		/* Clamp boot interval to [tsince, tuntil] */
-		int64_t eff_start = (tsince >= 0 && r.btime < tsince) ? tsince : r.btime;
-		int64_t eff_end = (tuntil >= 0 && end_ts > tuntil) ? tuntil : end_ts;
+		int64_t eff_start = (since >= 0 && r.btime < since) ? since : r.btime;
+		int64_t eff_end = (until >= 0 && end_ts > until) ? until : end_ts;
 		int64_t eff_up = eff_end - eff_start;
 
 		if (eff_up < 0)
@@ -270,10 +264,10 @@ int main(int argc, char **argv)
 		{"format",    required_argument, nullptr, 'F'},
 		{"delimiter", required_argument, nullptr, 'D'},
 		{"reverse",   no_argument,       nullptr, 'r'},
-		{"since",     required_argument, nullptr, OPT_TSINCE},
-		{"until",     required_argument, nullptr, OPT_TUNTIL},
-		{"tsince",    required_argument, nullptr, OPT_TSINCE},
-		{"tuntil",    required_argument, nullptr, OPT_TUNTIL},
+		{"since",     required_argument, nullptr, OPT_SINCE},
+		{"until",     required_argument, nullptr, OPT_UNTIL},
+		{"tsince",    required_argument, nullptr, OPT_SINCE},
+		{"tuntil",    required_argument, nullptr, OPT_UNTIL},
 		{"end",       required_argument, nullptr, OPT_END},
 		{"dec",       required_argument, nullptr, 'e'},
 		{"seconds",   no_argument,       nullptr, 's'},
@@ -330,15 +324,15 @@ int main(int argc, char **argv)
 		case 'r':
 			opts.reverse_mode = true;
 			break;
-		case OPT_TSINCE:
+		case OPT_SINCE:
 			if (!parse_time_arg(optarg, now, &tsince)) {
-				fprintf(stderr, "Invalid --tsince value: %s\n", optarg);
+				fprintf(stderr, "Invalid --since value: %s\n", optarg);
 				return 1;
 			}
 			break;
-		case OPT_TUNTIL:
+		case OPT_UNTIL:
 			if (!parse_time_arg(optarg, now, &tuntil)) {
-				fprintf(stderr, "Invalid --tuntil value: %s\n", optarg);
+				fprintf(stderr, "Invalid --until value: %s\n", optarg);
 				return 1;
 			}
 			break;

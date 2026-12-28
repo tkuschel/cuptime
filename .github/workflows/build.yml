@@ -46,6 +46,7 @@ jobs:
 
       - name: Run Linux kernel checkpatch (warnings as errors)
         run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends codespell
           make check CHECKPATCH=/tmp/checkpatch/checkpatch.pl
 
   build-ubuntu:
@@ -85,6 +86,8 @@ jobs:
           ./cuptime --since 7d --end run -f /tmp/test_cuptime.db
           ./cuptime -t --since "2020-01-01 08:30:00" --until 2030-01-01 -f /tmp/test_cuptime.db
           ./cuptime --tsince -7d --tuntil 2030-01-01 -f /tmp/test_cuptime.db
+          ./cuptime --since 2w --until 1d -f /tmp/test_cuptime.db
+          ./cuptime -t --since 2020 --until 2030-01 -f /tmp/test_cuptime.db
           rm -f /tmp/test_cuptime.db
 
       - name: Test make install to staging directory
