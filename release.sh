@@ -160,12 +160,10 @@ if [[ "$DRY_RUN" == true ]]; then
 else
 	echo "==> Pushing master to GitHub and creating release ${TAG}..."
 	git push origin master
+	git push origin "${TAG}"
 
 	gh release create "${TAG}" "arch/cuptime-${VERSION}.tar.gz" \
-		--target master \
 		--title "Release ${TAG}" \
 		--generate-notes
-
-	git push origin --tags
 	echo "Release ${TAG} uploaded to GitHub!"
 fi
