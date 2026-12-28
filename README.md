@@ -84,13 +84,13 @@ No.;Startup Date;Uptime;Shutdown Date;End;Downtime;Running;Sleeping
 542;2026-12-08 20:38:16;2h 56m 45s;Running;RUN;21m 09s;2h 56m 45s;0s
 ```
 
-### Time & Status Filtering (`--tsince`, `--tuntil`, `--end`)
+### Time & Status Filtering (`--since`, `--until`, `--end`)
 ```bash
 # Summary for the last 7 days
-cuptime --tsince -7d
+cuptime --since 7d
 
 # Table view for a specific date range (newest entries first)
-cuptime -t -r --tsince "2026-12-01 08:30:00" --tuntil 2026-12-15
+cuptime -t -r --since "2026-12-01 08:30:00" --until 2026-12-15
 
 # List only ungraceful shutdowns (crashes / power losses)
 cuptime -t --end bad
@@ -107,8 +107,8 @@ cuptime -t --end bad
 | `-F <fmt>` | `--format <fmt>` | Output format: `default`, `compat`, `table`, `list`, `csv` |
 | `-D <char>` | `--delimiter <char>` | CSV field delimiter (default: `,`, supports `\t`) |
 | `-r` | `--reverse` | Reverse output order (newest entries first) |
-| | `--tsince <time>` | Filter records starting at Unix timestamp, ISO date (`YYYY-MM-DD`), or relative offset (`-7d`, `-24h`) |
-| | `--tuntil <time>` | Filter records up to Unix timestamp, ISO date, or relative offset |
+| | `--since <time>` | Filter records starting at Unix timestamp, ISO date (`YYYY-MM-DD`), or relative offset (`7d`, `24h`) (alias: `--tsince`) |
+| | `--until <time>` | Filter records up to Unix timestamp, ISO date, or relative offset (alias: `--tuntil`) |
 | | `--end <status>` | Filter by shutdown status: `ok`, `bad`, or `run` |
 | `-e <N>` | `--dec <N>` | Set decimal precision for percentages (`0`–`12`, default: `2`) |
 | `-s` | `--seconds` | Display all durations and timestamps as raw Unix seconds |

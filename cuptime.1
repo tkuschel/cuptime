@@ -33,11 +33,11 @@ Field delimiter for CSV output (default: \fB,\fR; supports \fB\\t\fR or \fBtab\f
 .BR \-r ", " \-\-reverse
 Reverse output order (newest entries first).
 .TP
-.BR \-\-tsince " " \fItime\fR
-Filter boot records starting at Unix timestamp, ISO date (\fBYYYY-MM-DD\fR or \fBYYYY-MM-DD HH:MM:SS\fR), or relative offset (e.g. \fB-7d\fR, \fB-24h\fR, \fB-30m\fR).
+.BR \-\-since " " \fItime\fR
+Filter boot records starting at Unix timestamp, ISO date (\fBYYYY-MM-DD\fR or \fBYYYY-MM-DD HH:MM:SS\fR), or relative offset (e.g. \fB7d\fR, \fB24h\fR, \fB30m\fR). Also accepts \fB\-\-tsince\fR.
 .TP
-.BR \-\-tuntil " " \fItime\fR
-Filter boot records up to Unix timestamp, ISO date, or relative offset.
+.BR \-\-until " " \fItime\fR
+Filter boot records up to Unix timestamp, ISO date, or relative offset. Also accepts \fB\-\-tuntil\fR.
 .TP
 .BR \-\-end " " \fIstatus\fR
 Filter boot records by shutdown status: \fBok\fR, \fBbad\fR, or \fBrun\fR.

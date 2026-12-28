@@ -28,6 +28,8 @@ static void print_help(const char *prog)
 	printf("  -F, --format <fmt>       Output format: default, compat, table, list, csv\n");
 	printf("  -D, --delimiter <char>   CSV field delimiter (default: ',', supports '\\t')\n");
 	printf("  -r, --reverse            Reverse output order (newest entries first)\n");
+	printf("      --since <time>       Filter records starting at timestamp/date (e.g. 7d, 2026-12-01)\n");
+	printf("      --until <time>       Filter records up to timestamp/date\n");
 	printf("      --tsince <time>      Filter records starting at timestamp/date (e.g. -7d, 2026-12-01)\n");
 	printf("      --tuntil <time>      Filter records up to timestamp/date\n");
 	printf("      --end <status>       Filter by shutdown status: ok, bad, run\n");
@@ -81,36 +83,36 @@ static bool parse_time_arg(const char *arg, int64_t now, int64_t *out_ts)
 	if (!arg || *arg == '\0')
 		return false;
 
-	/* Relative offset: -7d, -24h, -30m, -60s */
-	if (arg[0] == '-' && isdigit((unsigned char)arg[1])) {
+	/* Relative offset: 7d, 24h, 30m, 60s (also accepts optional leading '-') */
+	const char *rel = (arg[0] == '-') ? (arg + 1) : arg;
+
+	if (isdigit((unsigned char)rel[0])) {
 		char *endptr = nullptr;
 
 		errno = 0;
-		long long val = strtoll(arg + 1, &endptr, 10);
+		long long val = strtoll(rel, &endptr, 10);
 
-		if (errno == ERANGE || val < 0 || !endptr || endptr[1] != '\0')
-			return false;
+		if (errno != ERANGE && val >= 0 && endptr && endptr[0] != '\0' && endptr[1] == '\0') {
+			int64_t mult = 1;
 
-		int64_t mult = 0;
-
-		switch (endptr[0]) {
-		case 's':
-			mult = 1;
-			break;
-		case 'm':
-			mult = 60;
-			break;
-		case 'h':
-			mult = 3600;
-			break;
-		case 'd':
-			mult = 86400;
-			break;
-		default:
-			return false;
+			switch (endptr[0]) {
+			case 's':
+				break;
+			case 'm':
+				mult = 60;
+				break;
+			case 'h':
+				mult = 3600;
+				break;
+			case 'd':
+				mult = 86400;
+				break;
+			default:
+				return false;
+			}
+			*out_ts = now - (int64_t)val * mult;
+			return true;
 		}
-		*out_ts = now - (int64_t)val * mult;
-		return true;
 	}
 
 	/* Pure Unix timestamp (digits only) */
@@ -268,6 +270,8 @@ int main(int argc, char **argv)
 		{"format",    required_argument, nullptr, 'F'},
 		{"delimiter", required_argument, nullptr, 'D'},
 		{"reverse",   no_argument,       nullptr, 'r'},
+		{"since",     required_argument, nullptr, OPT_TSINCE},
+		{"until",     required_argument, nullptr, OPT_TUNTIL},
 		{"tsince",    required_argument, nullptr, OPT_TSINCE},
 		{"tuntil",    required_argument, nullptr, OPT_TUNTIL},
 		{"end",       required_argument, nullptr, OPT_END},

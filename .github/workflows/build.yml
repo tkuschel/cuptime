@@ -82,8 +82,9 @@ jobs:
           ./cuptime --csv -D '\t' -f /tmp/test_cuptime.db
           ./cuptime -t -r -f /tmp/test_cuptime.db
           ./cuptime -c -r -f /tmp/test_cuptime.db
-          ./cuptime --tsince -7d --end run -f /tmp/test_cuptime.db
-          ./cuptime -t --tsince "2020-01-01 08:30:00" --tuntil 2030-01-01 -f /tmp/test_cuptime.db
+          ./cuptime --since 7d --end run -f /tmp/test_cuptime.db
+          ./cuptime -t --since "2020-01-01 08:30:00" --until 2030-01-01 -f /tmp/test_cuptime.db
+          ./cuptime --tsince -7d --tuntil 2030-01-01 -f /tmp/test_cuptime.db
           rm -f /tmp/test_cuptime.db
 
       - name: Test make install to staging directory
