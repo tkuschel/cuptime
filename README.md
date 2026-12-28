@@ -94,6 +94,7 @@ No.;Startup Date;Uptime;Shutdown Date;End;Downtime;Running;Sleeping
 | `-c` | `--csv` | Output all boot records as CSV (alias for `--format csv`) |
 | `-F <fmt>` | `--format <fmt>` | Output format: `default`, `compat`, `table`, `list`, `csv` |
 | `-D <char>` | `--delimiter <char>` | CSV field delimiter (default: `,`, supports `\t`) |
+| `-r` | `--reverse` | Reverse output order (newest entries first) |
 | `-e <N>` | `--dec <N>` | Set decimal precision for percentages (`0`–`12`, default: `2`) |
 | `-s` | `--seconds` | Display all durations and timestamps as raw Unix seconds |
 | `-p` | `--power` | Include active (`running`) and `sleeping` time breakdown |

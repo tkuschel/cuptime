@@ -80,6 +80,8 @@ jobs:
           ./cuptime -c -f /tmp/test_cuptime.db
           ./cuptime --format csv -D ';' -p -k -b -s -f /tmp/test_cuptime.db
           ./cuptime --csv -D '\t' -f /tmp/test_cuptime.db
+          ./cuptime -t -r -f /tmp/test_cuptime.db
+          ./cuptime -c -r -f /tmp/test_cuptime.db
           rm -f /tmp/test_cuptime.db
 
       - name: Test make install to staging directory

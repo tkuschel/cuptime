@@ -395,9 +395,10 @@ void display_table(const BootRecord *recs, size_t count, const DisplayOptions *o
 	struct formatted_row row;
 
 	for (size_t i = 0; i < count; i++) {
-		const BootRecord *r = &recs[i];
+		size_t idx = opts->reverse_mode ? (count - 1 - i) : i;
+		const BootRecord *r = &recs[idx];
 
-		format_row(r, i, opts, &row);
+		format_row(r, idx, opts, &row);
 
 		printf("%*s  %-*s  %*s  %-*s  %-3s  %*s",
 		       w_no, row.no, w_btime, row.btime, w_up, row.uptime,
@@ -426,7 +427,8 @@ void display_list(const BootRecord *recs, size_t count, const DisplayOptions *op
 	char b1[64], b2[64];
 
 	for (size_t i = 0; i < count; i++) {
-		const BootRecord *r = &recs[i];
+		size_t idx = opts->reverse_mode ? (count - 1 - i) : i;
+		const BootRecord *r = &recs[idx];
 
 		fmt_ts(r->btime, opts, b1, sizeof(b1));
 		printf("Startup:   %" PRId64 "  at  %s\n", r->startup, b1);
@@ -447,7 +449,7 @@ void display_list(const BootRecord *recs, size_t count, const DisplayOptions *op
 			printf("Shutdown:  %s  at  %s\n", r->endst == 1 ? "OK" : "BAD", b1);
 		}
 
-		if (i > 0) {
+		if (idx > 0) {
 			fmt_dur(r->downtime, opts, false, b1, sizeof(b1));
 			printf("Downtime:  %s\n", b1);
 		}
@@ -488,9 +490,10 @@ void display_csv(const BootRecord *recs, size_t count, const DisplayOptions *opt
 	struct formatted_row row;
 
 	for (size_t i = 0; i < count; i++) {
-		const BootRecord *r = &recs[i];
+		size_t idx = opts->reverse_mode ? (count - 1 - i) : i;
+		const BootRecord *r = &recs[idx];
 
-		format_row(r, i, opts, &row);
+		format_row(r, idx, opts, &row);
 
 		print_csv_field(row.no, delim, false);
 		print_csv_field(row.btime, delim, false);

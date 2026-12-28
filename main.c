@@ -17,6 +17,7 @@ static void print_help(const char *prog)
 		"  -c, --csv                Output all boot records as CSV (alias for --format csv)\n"
 		"  -F, --format <fmt>       Output format: default, compat, table, list, csv\n"
 		"  -D, --delimiter <char>   CSV field delimiter (default: ',', supports '\\t')\n"
+		"  -r, --reverse            Reverse output order (newest entries first)\n"
 		"  -e, --dec <N>            Decimal places for percentages (0-%d, default: %d)\n"
 		"  -s, --seconds            Display durations and timestamps as raw seconds\n"
 		"  -p, --power              Include active (running) and sleeping breakdown\n"
@@ -68,6 +69,7 @@ int main(int argc, char **argv)
 		{"csv",       no_argument,       nullptr, 'c'},
 		{"format",    required_argument, nullptr, 'F'},
 		{"delimiter", required_argument, nullptr, 'D'},
+		{"reverse",   no_argument,       nullptr, 'r'},
 		{"dec",       required_argument, nullptr, 'e'},
 		{"seconds",   no_argument,       nullptr, 's'},
 		{"power",     no_argument,       nullptr, 'p'},
@@ -83,7 +85,7 @@ int main(int argc, char **argv)
 
 	int opt;
 
-	while ((opt = getopt_long(argc, argv, "CtlcF:D:e:spkbf:xgvh", long_opts, nullptr)) != -1) {
+	while ((opt = getopt_long(argc, argv, "CtlrcF:D:e:spkbf:xgvh", long_opts, nullptr)) != -1) {
 		switch (opt) {
 		case 'C':
 			opts.format = FORMAT_COMPAT;
@@ -119,6 +121,9 @@ int main(int argc, char **argv)
 					optarg);
 				return 1;
 			}
+			break;
+		case 'r':
+			opts.reverse_mode = true;
 			break;
 		case 'e': {
 			char *endptr = nullptr;

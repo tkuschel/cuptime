@@ -42,6 +42,7 @@ typedef struct {
 typedef struct {
 	OutputFormat format;
 	char delimiter;
+	bool reverse_mode;
 	bool seconds_mode;
 	bool power_mode;
 	bool kernel_mode;
