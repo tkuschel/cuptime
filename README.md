@@ -74,6 +74,16 @@ cuptime -e 12
 cuptime -t -p -k
 ```
 
+### CSV Export (`-c`, `--format csv`)
+```text
+$ cuptime --format csv -D ';' -p
+No.;Startup Date;Uptime;Shutdown Date;End;Downtime;Running;Sleeping
+1;2025-11-17 16:43:21;12h 00m 10s;2025-11-18 04:43:31;OK;-;12h 00m 10s;0s
+2;2025-11-18 19:12:04;3h 15m 08s;2025-11-18 22:27:12;OK;14h 28m 33s;3h 15m 08s;0s
+...
+542;2026-12-08 20:38:16;2h 56m 45s;Running;RUN;21m 09s;2h 56m 45s;0s
+```
+
 ### CLI Options
 
 | Flag | Long Option | Description |
@@ -81,6 +91,9 @@ cuptime -t -p -k
 | `-C` | `--compat` | Output summary in 1:1 `tuptime`-compatible format |
 | `-t` | `--table` | Print all boot records as a formatted table |
 | `-l` | `--list` | Print all boot records as a detailed chronological list |
+| `-c` | `--csv` | Output all boot records as CSV (alias for `--format csv`) |
+| `-F <fmt>` | `--format <fmt>` | Output format: `default`, `compat`, `table`, `list`, `csv` |
+| `-D <char>` | `--delimiter <char>` | CSV field delimiter (default: `,`, supports `\t`) |
 | `-e <N>` | `--dec <N>` | Set decimal precision for percentages (`0`–`12`, default: `2`) |
 | `-s` | `--seconds` | Display all durations and timestamps as raw Unix seconds |
 | `-p` | `--power` | Include active (`running`) and `sleeping` time breakdown |

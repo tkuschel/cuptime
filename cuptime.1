@@ -21,6 +21,15 @@ Print all boot records as a formatted table.
 .BR \-l ", " \-\-list
 Print all boot records as a detailed chronological list.
 .TP
+.BR \-c ", " \-\-csv
+Output all boot records as CSV (alias for \fB\-\-format csv\fR).
+.TP
+.BR \-F ", " \-\-format " " \fIfmt\fR
+Select output format: \fBdefault\fR, \fBcompat\fR, \fBtable\fR, \fBlist\fR, or \fBcsv\fR.
+.TP
+.BR \-D ", " \-\-delimiter " " \fIchar\fR
+Field delimiter for CSV output (default: \fB,\fR; supports \fB\\t\fR or \fBtab\fR).
+.TP
 .BR \-e ", " \-\-dec " \fIN\fR"
 Set decimal precision for percentage values (0 to 12, default: 2).
 .TP

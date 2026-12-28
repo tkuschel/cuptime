@@ -17,6 +17,15 @@ static constexpr int MAX_DECIMALS = 12;
 static constexpr size_t BOOTID_LEN = 40;
 static constexpr size_t KERNEL_LEN = 256;
 
+typedef enum {
+	FORMAT_DEFAULT = 0,
+	FORMAT_COMPAT,
+	FORMAT_TABLE,
+	FORMAT_LIST,
+	FORMAT_CSV,
+} OutputFormat;
+
+
 typedef struct {
 	int64_t startup;
 	char bootid[BOOTID_LEN];
@@ -31,9 +40,8 @@ typedef struct {
 } BootRecord;
 
 typedef struct {
-	bool compat_mode;
-	bool table_mode;
-	bool list_mode;
+	OutputFormat format;
+	char delimiter;
 	bool seconds_mode;
 	bool power_mode;
 	bool kernel_mode;
@@ -47,5 +55,6 @@ void display_compact(const BootRecord *recs, size_t count, const DisplayOptions 
 void display_compat(const BootRecord *recs, size_t count, const DisplayOptions *opts);
 void display_table(const BootRecord *recs, size_t count, const DisplayOptions *opts);
 void display_list(const BootRecord *recs, size_t count, const DisplayOptions *opts);
+void display_csv(const BootRecord *recs, size_t count, const DisplayOptions *opts);
 
 #endif

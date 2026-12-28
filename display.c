@@ -4,6 +4,17 @@
 #include <stdio.h>
 #include <time.h>
 
+struct formatted_row {
+	char no[32];
+	char btime[64];
+	char uptime[64];
+	char offbtime[64];
+	const char *end;
+	char downtime[64];
+	char rntime[64];
+	char slptime[64];
+};
+
 static constexpr int64_t SEC_PER_MIN = 60;
 static constexpr int64_t SEC_PER_HOUR = 3600;
 static constexpr int64_t SEC_PER_DAY = 86400;
@@ -55,7 +66,7 @@ static void fmt_dur(int64_t sec, const DisplayOptions *opts, bool use_years, cha
 	if (opts->seconds_mode)
 		snprintf(buf, len, "%" PRId64 "s", sec < 0 ? 0 : sec);
 	else
-		fmt_dur_human(sec, opts->compat_mode, use_years, buf, len);
+		fmt_dur_human(sec, opts->format == FORMAT_COMPAT, use_years, buf, len);
 }
 
 static int dur_len(int64_t sec, const DisplayOptions *opts)
@@ -88,6 +99,59 @@ static void fmt_ts(int64_t ts, const DisplayOptions *opts, char *buf, size_t len
 
 	localtime_r(&t, &tm_info);
 	strftime(buf, len, "%Y-%m-%d %H:%M:%S", &tm_info);
+}
+
+static void format_row(const BootRecord *r, size_t idx, const DisplayOptions *opts, struct formatted_row *out)
+{
+	snprintf(out->no, sizeof(out->no), "%" PRId64, r->startup);
+	fmt_ts(r->btime, opts, out->btime, sizeof(out->btime));
+	fmt_dur(r->uptime, opts, false, out->uptime, sizeof(out->uptime));
+
+	if (r->endst == -1)
+		snprintf(out->offbtime, sizeof(out->offbtime), "Running");
+	else
+		fmt_ts(r->offbtime, opts, out->offbtime, sizeof(out->offbtime));
+
+	if (idx == 0)
+		snprintf(out->downtime, sizeof(out->downtime), "-");
+	else
+		fmt_dur(r->downtime, opts, false, out->downtime, sizeof(out->downtime));
+
+	out->end = (r->endst == 1) ? "OK" : (r->endst == 0 ? "BAD" : "RUN");
+
+	if (opts->power_mode) {
+		fmt_dur(r->rntime, opts, false, out->rntime, sizeof(out->rntime));
+		fmt_dur(r->slptime, opts, false, out->slptime, sizeof(out->slptime));
+	}
+}
+
+static void print_csv_field(const char *str, char delim, bool is_last)
+{
+	bool needs_quotes = false;
+
+	if (!str)
+		str = "";
+
+	for (const char *p = str; *p; p++) {
+		if (*p == delim || *p == '"' || *p == '\n' || *p == '\r') {
+			needs_quotes = true;
+			break;
+		}
+	}
+
+	if (needs_quotes) {
+		putchar('"');
+		for (const char *p = str; *p; p++) {
+			if (*p == '"')
+				putchar('"');
+			putchar(*p);
+		}
+		putchar('"');
+	} else {
+		fputs(str, stdout);
+	}
+
+	putchar(is_last ? '\n' : delim);
 }
 
 void display_compact(const BootRecord *recs, size_t count, const DisplayOptions *opts)
@@ -140,13 +204,13 @@ void display_compact(const BootRecord *recs, size_t count, const DisplayOptions 
 	fmt_dur(total_up / (int64_t)count, opts, false, b2, sizeof(b2));
 	fmt_dur(max_up, opts, false, b3, sizeof(b3));
 	printf("Uptime:    %.*f%% (%s) | avg %s | max %s\n",
-	       opts->decimals, up_pct, b1, b2, b3);
+		   opts->decimals, up_pct, b1, b2, b3);
 
 	fmt_dur(total_down, opts, false, b1, sizeof(b1));
 	fmt_dur(count > 1 ? total_down / (int64_t)(count - 1) : 0, opts, false, b2, sizeof(b2));
 	fmt_dur(max_down, opts, false, b3, sizeof(b3));
 	printf("Downtime:  %.*f%% (%s) | avg %s | max %s\n",
-	       opts->decimals, down_pct, b1, b2, b3);
+		   opts->decimals, down_pct, b1, b2, b3);
 
 	if (opts->power_mode) {
 		double rn_pct = (life > 0) ? (100.0 * (double)total_rn / (double)life) : 100.0;
@@ -155,7 +219,7 @@ void display_compact(const BootRecord *recs, size_t count, const DisplayOptions 
 		fmt_dur(total_rn, opts, false, b1, sizeof(b1));
 		fmt_dur(total_slp, opts, false, b2, sizeof(b2));
 		printf("Power:     %.*f%% running (%s) | %.*f%% sleeping (%s)\n",
-		       opts->decimals, rn_pct, b1, opts->decimals, slp_pct, b2);
+			   opts->decimals, rn_pct, b1, opts->decimals, slp_pct, b2);
 	}
 	if (opts->kernel_mode)
 		printf("Kernel:    %s\n", cur->kernel);
@@ -257,6 +321,7 @@ void display_compat(const BootRecord *recs, size_t count, const DisplayOptions *
 		printf("Current bootid:       %s\n", cur->bootid);
 }
 
+
 void display_table(const BootRecord *recs, size_t count, const DisplayOptions *opts)
 {
 	if (count == 0) {
@@ -327,35 +392,20 @@ void display_table(const BootRecord *recs, size_t count, const DisplayOptions *o
 
 	printf("\n");
 
-	char btime_s[64], up_s[64], off_s[64], down_s[64], rn_s[64], slp_s[64];
+	struct formatted_row row;
 
 	for (size_t i = 0; i < count; i++) {
 		const BootRecord *r = &recs[i];
 
-		fmt_ts(r->btime, opts, btime_s, sizeof(btime_s));
-		fmt_dur(r->uptime, opts, false, up_s, sizeof(up_s));
+		format_row(r, i, opts, &row);
 
-		if (r->endst == -1)
-			snprintf(off_s, sizeof(off_s), "Running");
-		else
-			fmt_ts(r->offbtime, opts, off_s, sizeof(off_s));
+		printf("%*s  %-*s  %*s  %-*s  %-3s  %*s",
+		       w_no, row.no, w_btime, row.btime, w_up, row.uptime,
+		       w_off, row.offbtime, row.end, w_down, row.downtime);
 
-		if (i == 0)
-			snprintf(down_s, sizeof(down_s), "-");
-		else
-			fmt_dur(r->downtime, opts, false, down_s, sizeof(down_s));
+		if (opts->power_mode)
+			printf("  %*s  %*s", w_rn, row.rntime, w_slp, row.slptime);
 
-		const char *end_str = (r->endst == 1) ? "OK" : (r->endst == 0 ? "BAD" : "RUN");
-
-		printf("%*" PRId64 "  %-*s  %*s  %-*s  %-3s  %*s",
-		       w_no, r->startup, w_btime, btime_s, w_up, up_s,
-		       w_off, off_s, end_str, w_down, down_s);
-
-		if (opts->power_mode) {
-			fmt_dur(r->rntime, opts, false, rn_s, sizeof(rn_s));
-			fmt_dur(r->slptime, opts, false, slp_s, sizeof(slp_s));
-			printf("  %*s  %*s", w_rn, rn_s, w_slp, slp_s);
-		}
 		if (opts->bootid_mode)
 			printf("  %-36s", r->bootid);
 
@@ -410,5 +460,53 @@ void display_list(const BootRecord *recs, size_t count, const DisplayOptions *op
 
 		if (i + 1 < count)
 			printf("\n");
+	}
+}
+
+void display_csv(const BootRecord *recs, size_t count, const DisplayOptions *opts)
+{
+	char delim = opts->delimiter;
+	bool has_extra = opts->power_mode || opts->bootid_mode || opts->kernel_mode;
+
+	print_csv_field("No.", delim, false);
+	print_csv_field("Startup Date", delim, false);
+	print_csv_field("Uptime", delim, false);
+	print_csv_field("Shutdown Date", delim, false);
+	print_csv_field("End", delim, false);
+	print_csv_field("Downtime", delim, !has_extra);
+
+	if (opts->power_mode) {
+		print_csv_field("Running", delim, false);
+		print_csv_field("Sleeping", delim, !opts->bootid_mode && !opts->kernel_mode);
+	}
+	if (opts->bootid_mode)
+		print_csv_field("Boot ID", delim, !opts->kernel_mode);
+
+	if (opts->kernel_mode)
+		print_csv_field("Kernel", delim, true);
+
+	struct formatted_row row;
+
+	for (size_t i = 0; i < count; i++) {
+		const BootRecord *r = &recs[i];
+
+		format_row(r, i, opts, &row);
+
+		print_csv_field(row.no, delim, false);
+		print_csv_field(row.btime, delim, false);
+		print_csv_field(row.uptime, delim, false);
+		print_csv_field(row.offbtime, delim, false);
+		print_csv_field(row.end, delim, false);
+		print_csv_field(row.downtime, delim, !has_extra);
+
+		if (opts->power_mode) {
+			print_csv_field(row.rntime, delim, false);
+			print_csv_field(row.slptime, delim, !opts->bootid_mode && !opts->kernel_mode);
+		}
+		if (opts->bootid_mode)
+			print_csv_field(r->bootid, delim, !opts->kernel_mode);
+
+		if (opts->kernel_mode)
+			print_csv_field(r->kernel, delim, true);
 	}
 }

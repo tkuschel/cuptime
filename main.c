@@ -4,26 +4,48 @@
 #include <getopt.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static void print_help(const char *prog)
 {
 	printf("Usage: %s [OPTIONS]\n\n"
 		"Fast, lightweight C system uptime tracker compatible with tuptime.\n\n"
 		"Options:\n"
-		"  -C, --compat        Output summary in 1:1 tuptime-compatible format\n"
-		"  -t, --table         Print all boot records as a formatted table\n"
-		"  -l, --list          Print all boot records as a chronological list\n"
-		"  -e, --dec <N>       Decimal places for percentages (0-%d, default: %d)\n"
-		"  -s, --seconds       Display durations and timestamps as raw seconds\n"
-		"  -p, --power         Include active (running) and sleeping breakdown\n"
-		"  -k, --kernel        Include kernel information (sysname-release-machine)\n"
-		"  -b, --bootid        Include kernel boot UUIDs\n"
-		"  -f, --file <path>   Database file path (default: %s)\n"
-		"  -x, --silent        Update database silently without output\n"
-		"  -g, --graceful      Record a clean shutdown (endst = 1)\n"
-		"  -v, --version       Show version information\n"
-		"  -h, --help          Show help message\n",
+		"  -C, --compat             Output summary in 1:1 tuptime-compatible format\n"
+		"  -t, --table              Print all boot records as a formatted table\n"
+		"  -l, --list               Print all boot records as a chronological list\n"
+		"  -c, --csv                Output all boot records as CSV (alias for --format csv)\n"
+		"  -F, --format <fmt>       Output format: default, compat, table, list, csv\n"
+		"  -D, --delimiter <char>   CSV field delimiter (default: ',', supports '\\t')\n"
+		"  -e, --dec <N>            Decimal places for percentages (0-%d, default: %d)\n"
+		"  -s, --seconds            Display durations and timestamps as raw seconds\n"
+		"  -p, --power              Include active (running) and sleeping breakdown\n"
+		"  -k, --kernel             Include kernel information (sysname-release-machine)\n"
+		"  -b, --bootid             Include kernel boot UUIDs\n"
+		"  -f, --file <path>        Database file path (default: %s)\n"
+		"  -x, --silent             Update database silently without output\n"
+		"  -g, --graceful           Record a clean shutdown (endst = 1)\n"
+		"  -v, --version            Show version information\n"
+		"  -h, --help               Show help message\n",
 		prog, MAX_DECIMALS, DEFAULT_DECIMALS, DEFAULT_DB);
+}
+
+static bool parse_format(const char *arg, OutputFormat *out_fmt)
+{
+	if (strcmp(arg, "default") == 0)
+		*out_fmt = FORMAT_DEFAULT;
+	else if (strcmp(arg, "compat") == 0)
+		*out_fmt = FORMAT_COMPAT;
+	else if (strcmp(arg, "table") == 0)
+		*out_fmt = FORMAT_TABLE;
+	else if (strcmp(arg, "list") == 0)
+		*out_fmt = FORMAT_LIST;
+	else if (strcmp(arg, "csv") == 0)
+		*out_fmt = FORMAT_CSV;
+	else
+		return false;
+
+	return true;
 }
 
 int main(int argc, char **argv)
@@ -31,40 +53,72 @@ int main(int argc, char **argv)
 	const char *db_path = DEFAULT_DB;
 	bool silent_mode = false;
 	bool graceful_mode = false;
+	int format_count = 0;
 
 	DisplayOptions opts = {
+		.format = FORMAT_DEFAULT,
+		.delimiter = ',',
 		.decimals = DEFAULT_DECIMALS,
 	};
 
 	static const struct option long_opts[] = {
-		{"compat",   no_argument,       nullptr, 'C'},
-		{"table",    no_argument,       nullptr, 't'},
-		{"list",     no_argument,       nullptr, 'l'},
-		{"dec",      required_argument, nullptr, 'e'},
-		{"seconds",  no_argument,       nullptr, 's'},
-		{"power",    no_argument,       nullptr, 'p'},
-		{"kernel",   no_argument,       nullptr, 'k'},
-		{"bootid",   no_argument,       nullptr, 'b'},
-		{"file",     required_argument, nullptr, 'f'},
-		{"silent",   no_argument,       nullptr, 'x'},
-		{"graceful", no_argument,       nullptr, 'g'},
-		{"version",  no_argument,       nullptr, 'v'},
-		{"help",     no_argument,       nullptr, 'h'},
-		{nullptr,    0,                 nullptr, 0}
+		{"compat",    no_argument,       nullptr, 'C'},
+		{"table",     no_argument,       nullptr, 't'},
+		{"list",      no_argument,       nullptr, 'l'},
+		{"csv",       no_argument,       nullptr, 'c'},
+		{"format",    required_argument, nullptr, 'F'},
+		{"delimiter", required_argument, nullptr, 'D'},
+		{"dec",       required_argument, nullptr, 'e'},
+		{"seconds",   no_argument,       nullptr, 's'},
+		{"power",     no_argument,       nullptr, 'p'},
+		{"kernel",    no_argument,       nullptr, 'k'},
+		{"bootid",    no_argument,       nullptr, 'b'},
+		{"file",      required_argument, nullptr, 'f'},
+		{"silent",    no_argument,       nullptr, 'x'},
+		{"graceful",  no_argument,       nullptr, 'g'},
+		{"version",   no_argument,       nullptr, 'v'},
+		{"help",      no_argument,       nullptr, 'h'},
+		{nullptr,     0,                 nullptr, 0}
 	};
 
 	int opt;
 
-	while ((opt = getopt_long(argc, argv, "Ctle:spkbf:xgvh", long_opts, nullptr)) != -1) {
+	while ((opt = getopt_long(argc, argv, "CtlcF:D:e:spkbf:xgvh", long_opts, nullptr)) != -1) {
 		switch (opt) {
 		case 'C':
-			opts.compat_mode = true;
+			opts.format = FORMAT_COMPAT;
+			format_count++;
 			break;
 		case 't':
-			opts.table_mode = true;
+			opts.format = FORMAT_TABLE;
+			format_count++;
 			break;
 		case 'l':
-			opts.list_mode = true;
+			opts.format = FORMAT_LIST;
+			format_count++;
+			break;
+		case 'c':
+			opts.format = FORMAT_CSV;
+			format_count++;
+			break;
+		case 'F':
+			if (!parse_format(optarg, &opts.format)) {
+				fprintf(stderr, "Invalid format: %s (expected default, compat, table, list, csv)\n",
+					optarg);
+				return 1;
+			}
+			format_count++;
+			break;
+		case 'D':
+			if (strcmp(optarg, "\\t") == 0 || strcmp(optarg, "tab") == 0) {
+				opts.delimiter = '\t';
+			} else if (strlen(optarg) == 1 && optarg[0] != '\n' && optarg[0] != '\r' && optarg[0] != '"') {
+				opts.delimiter = optarg[0];
+			} else {
+				fprintf(stderr, "Invalid delimiter: %s (expected a single character or '\\t')\n",
+					optarg);
+				return 1;
+			}
 			break;
 		case 'e': {
 			char *endptr = nullptr;
@@ -117,8 +171,8 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
-	if ((int)opts.compat_mode + (int)opts.table_mode + (int)opts.list_mode > 1) {
-		fprintf(stderr, "Options -C, -t, and -l are mutually exclusive\n");
+	if (format_count > 1) {
+		fprintf(stderr, "Options -C, -t, -l, -c, and -F/--format are mutually exclusive\n");
 		return 1;
 	}
 
@@ -131,14 +185,24 @@ int main(int argc, char **argv)
 	if (db_sync_and_load(db_path, false, false, opts.kernel_mode, &recs, &count) != 0)
 		return 1;
 
-	if (opts.table_mode)
+	switch (opts.format) {
+	case FORMAT_TABLE:
 		display_table(recs, count, &opts);
-	else if (opts.list_mode)
+		break;
+	case FORMAT_LIST:
 		display_list(recs, count, &opts);
-	else if (opts.compat_mode)
+		break;
+	case FORMAT_COMPAT:
 		display_compat(recs, count, &opts);
-	else
+		break;
+	case FORMAT_CSV:
+		display_csv(recs, count, &opts);
+		break;
+	case FORMAT_DEFAULT:
+	default:
 		display_compact(recs, count, &opts);
+		break;
+	}
 
 	free(recs);
 	return 0;
