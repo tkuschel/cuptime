@@ -62,7 +62,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libsqlite3-dev
+          sudo apt-get install -y libsqlite3-dev jq
 
       - name: Compile with ${{ matrix.compiler }} (C23 strict warnings)
         run: |
@@ -88,6 +88,8 @@ jobs:
           ./cuptime --tsince -7d --tuntil 2030-01-01 -f /tmp/test_cuptime.db
           ./cuptime --since 2w --until 1d -f /tmp/test_cuptime.db
           ./cuptime -t --since 2020 --until 2030-01 -f /tmp/test_cuptime.db
+          ./cuptime -j -f /tmp/test_cuptime.db | jq -e '.summary.startups >= 1 and (.records | length) >= 1'
+          ./cuptime --format json -s -p -k -b -r -f /tmp/test_cuptime.db | jq -e '.summary.total_uptime >= 0'
           rm -f /tmp/test_cuptime.db
 
       - name: Test make install to staging directory

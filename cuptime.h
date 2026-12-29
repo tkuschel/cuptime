@@ -23,6 +23,7 @@ enum output_format {
 	FORMAT_TABLE,
 	FORMAT_LIST,
 	FORMAT_CSV,
+	FORMAT_JSON,
 };
 
 enum end_filter {
@@ -62,5 +63,6 @@ void display_compat(const struct boot_record *recs, size_t count, const struct d
 void display_table(const struct boot_record *recs, size_t count, const struct display_options *opts);
 void display_list(const struct boot_record *recs, size_t count, const struct display_options *opts);
 void display_csv(const struct boot_record *recs, size_t count, const struct display_options *opts);
+void display_json(const struct boot_record *recs, size_t count, const struct display_options *opts);
 
 #endif

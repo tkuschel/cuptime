@@ -84,6 +84,12 @@ No.;Startup Date;Uptime;Shutdown Date;End;Downtime;Running;Sleeping
 542;2026-12-08 20:38:16;2h 56m 45s;Running;RUN;21m 09s;2h 56m 45s;0s
 ```
 
+### JSON Export (`-j`, `--format json`)
+```bash
+# Export summary and boot history as JSON (with raw seconds for jq)
+cuptime -j -s -p -k | jq '.summary, .records[-1]'
+```
+
 ### Time & Status Filtering (`--since`, `--until`, `--end`)
 ```bash
 # Summary for the last 7 days
@@ -104,7 +110,9 @@ cuptime -t --end bad
 | `-t` | `--table` | Print all boot records as a formatted table |
 | `-l` | `--list` | Print all boot records as a detailed chronological list |
 | `-c` | `--csv` | Output all boot records as CSV (alias for `--format csv`) |
-| `-F <fmt>` | `--format <fmt>` | Output format: `default`, `compat`, `table`, `list`, `csv` |
+
+| `-j` | `--json` | Output summary and boot records as JSON (alias for `--format json`) |
+| `-F <fmt>` | `--format <fmt>` | Output format: `default`, `compat`, `table`, `list`, `csv`, `json` |
 | `-D <char>` | `--delimiter <char>` | CSV field delimiter (default: `,`, supports `\t`) |
 | `-r` | `--reverse` | Reverse output order (newest entries first) |
 | | `--since <time>` | Filter records starting at Unix timestamp, ISO date (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`), or relative offset (`7d`, `2w`, `6M`, `1y`, `24h`) (alias: `--tsince`) |

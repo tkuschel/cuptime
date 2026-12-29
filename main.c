@@ -25,7 +25,8 @@ static void print_help(const char *prog)
 	printf("  -t, --table              Print all boot records as a formatted table\n");
 	printf("  -l, --list               Print all boot records as a chronological list\n");
 	printf("  -c, --csv                Output all boot records as CSV (alias for --format csv)\n");
-	printf("  -F, --format <fmt>       Output format: default, compat, table, list, csv\n");
+	printf("  -j, --json               Output summary and boot records as JSON (alias for --format json)\n");
+	printf("  -F, --format <fmt>       Output format: default, compat, table, list, csv, json\n");
 	printf("  -D, --delimiter <char>   CSV field delimiter (default: ',', supports '\\t')\n");
 	printf("  -r, --reverse            Reverse output order (newest entries first)\n");
 	printf("      --since <time>       Filter records starting at timestamp/date (e.g. 7d, 2w, 6M, 1y, 2026-12)\n");
@@ -58,6 +59,8 @@ static bool parse_format(const char *arg, enum output_format *out_fmt)
 		*out_fmt = FORMAT_LIST;
 	else if (strcmp(arg, "csv") == 0)
 		*out_fmt = FORMAT_CSV;
+	else if (strcmp(arg, "json") == 0)
+		*out_fmt = FORMAT_JSON;
 	else
 		return false;
 
@@ -261,6 +264,7 @@ int main(int argc, char **argv)
 		{"table",     no_argument,       nullptr, 't'},
 		{"list",      no_argument,       nullptr, 'l'},
 		{"csv",       no_argument,       nullptr, 'c'},
+		{"json",      no_argument,       nullptr, 'j'},
 		{"format",    required_argument, nullptr, 'F'},
 		{"delimiter", required_argument, nullptr, 'D'},
 		{"reverse",   no_argument,       nullptr, 'r'},
@@ -284,7 +288,7 @@ int main(int argc, char **argv)
 
 	int opt;
 
-	while ((opt = getopt_long(argc, argv, "CtlrcF:D:e:spkbf:xgvh", long_opts, nullptr)) != -1) {
+	while ((opt = getopt_long(argc, argv, "CtlrcjF:D:re:spkbf:xgvh", long_opts, nullptr)) != -1) {
 		switch (opt) {
 		case 'C':
 			opts.format = FORMAT_COMPAT;
@@ -302,9 +306,13 @@ int main(int argc, char **argv)
 			opts.format = FORMAT_CSV;
 			format_count++;
 			break;
+		case 'j':
+			opts.format = FORMAT_JSON;
+			format_count++;
+			break;
 		case 'F':
 			if (!parse_format(optarg, &opts.format)) {
-				fprintf(stderr, "Invalid format: %s (expected default, compat, table, list, csv)\n",
+				fprintf(stderr, "Invalid format: %s (expected default, compat, table, list, csv, json)\n",
 					optarg);
 				return 1;
 			}
@@ -395,7 +403,7 @@ int main(int argc, char **argv)
 	}
 
 	if (format_count > 1) {
-		fprintf(stderr, "Options -C, -t, -l, -c, and -F/--format are mutually exclusive\n");
+		fprintf(stderr, "Options -C, -t, -l, -c, -j, and -F/--format are mutually exclusive\n");
 		return 1;
 	}
 
@@ -429,12 +437,14 @@ int main(int argc, char **argv)
 	case FORMAT_CSV:
 		display_csv(recs, count, &opts);
 		break;
+	case FORMAT_JSON:
+		display_json(recs, count, &opts);
+		break;
 	case FORMAT_DEFAULT:
 	default:
 		display_compact(recs, count, &opts);
 		break;
 	}
-
 	free(recs);
 	return 0;
 }
