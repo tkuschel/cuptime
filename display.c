@@ -23,12 +23,29 @@ struct summary_stats {
 	int64_t ok_shut;
 	int64_t bad_shut;
 	int64_t max_up;
+	int64_t max_up_ts;
 	int64_t max_down;
+	int64_t max_down_ts;
 	double up_pct;
 	double down_pct;
 	double rn_pct;
 	double slp_pct;
 };
+
+static constexpr char ANSI_RESET[] = "\033[0m";
+static constexpr char ANSI_BOLD[]  = "\033[1m";
+static constexpr char ANSI_GREEN[] = "\033[32m";
+static constexpr char ANSI_RED[]   = "\033[1;31m";
+static constexpr char ANSI_CYAN[]  = "\033[36m";
+
+static const char *status_color(int endst)
+{
+	if (endst == 1)
+		return ANSI_GREEN;
+	if (endst == 0)
+		return ANSI_RED;
+	return ANSI_CYAN;
+}
 
 static constexpr int64_t SEC_PER_MIN = 60;
 static constexpr int64_t SEC_PER_HOUR = 3600;
@@ -213,12 +230,19 @@ static void calc_summary(const struct boot_record *recs, size_t count, struct su
 			st->ok_shut++;
 		else if (r->endst == 0)
 			st->bad_shut++;
-		if (r->uptime > st->max_up)
+		if (r->uptime >= st->max_up) {
 			st->max_up = r->uptime;
+			st->max_up_ts = r->btime;
+		}
 		if (i > 0) {
 			st->total_down += r->downtime;
-			if (r->downtime > st->max_down)
+			if (r->downtime >= st->max_down) {
+				const struct boot_record *prev = &recs[i - 1];
+
 				st->max_down = r->downtime;
+				st->max_down_ts = (prev->endst == 1 && prev->offbtime > 0)
+					   ? prev->offbtime : r->btime;
+			}
 		}
 	}
 
@@ -243,40 +267,45 @@ void display_compact(const struct boot_record *recs, size_t count, const struct 
 
 	const struct boot_record *cur = &recs[count - 1];
 	char b1[64], b2[64], b3[64], b4[64];
+	const char *cb = opts->color_mode ? ANSI_BOLD : "";
+	const char *cr = opts->color_mode ? ANSI_RESET : "";
+	const char *c_ok = opts->color_mode ? ANSI_GREEN : "";
+	const char *c_bad = opts->color_mode ? ANSI_RED : "";
 
 	fmt_ts(recs[0].btime, opts, b1, sizeof(b1));
-	printf("Startups:  %zu (%" PRId64 " ok, %" PRId64 " bad) since %s\n",
-	       count, st.ok_shut, st.bad_shut, b1);
+	printf("%sStartups:%s  %s%zu%s (%s%" PRId64 " ok%s, %s%" PRId64 " bad%s) since %s\n",
+	       cb, cr, cb, count, cr, c_ok, st.ok_shut, cr, c_bad, st.bad_shut, cr, b1);
 
 	fmt_dur(cur->uptime, opts, false, b1, sizeof(b1));
 	fmt_dur(cur->rntime, opts, false, b2, sizeof(b2));
 	fmt_dur(cur->slptime, opts, false, b3, sizeof(b3));
 	fmt_ts(cur->btime, opts, b4, sizeof(b4));
-	printf("Current:   %s (%s run, %s sleep) since %s\n", b1, b2, b3, b4);
+	printf("%sCurrent:%s   %s%s%s (%s run, %s sleep) since %s\n", cb, cr, cb, b1, cr, b2, b3, b4);
 
 	fmt_dur(st.total_up, opts, false, b1, sizeof(b1));
 	fmt_dur(st.total_up / (int64_t)count, opts, false, b2, sizeof(b2));
 	fmt_dur(st.max_up, opts, false, b3, sizeof(b3));
-	printf("Uptime:    %.*f%% (%s) | avg %s | max %s\n",
-	       opts->decimals, st.up_pct, b1, b2, b3);
+	printf("%sUptime:%s    %s%.*f%%%s (%s) | avg %s | max %s\n",
+	       cb, cr, cb, opts->decimals, st.up_pct, cr, b1, b2, b3);
 
 	fmt_dur(st.total_down, opts, false, b1, sizeof(b1));
 	fmt_dur(count > 1 ? st.total_down / (int64_t)(count - 1) : 0, opts, false, b2, sizeof(b2));
 	fmt_dur(st.max_down, opts, false, b3, sizeof(b3));
-	printf("Downtime:  %.*f%% (%s) | avg %s | max %s\n",
-	       opts->decimals, st.down_pct, b1, b2, b3);
+	printf("%sDowntime:%s  %s%.*f%%%s (%s) | avg %s | max %s\n",
+	       cb, cr, cb, opts->decimals, st.down_pct, cr, b1, b2, b3);
 
 	if (opts->power_mode) {
 		fmt_dur(st.total_rn, opts, false, b1, sizeof(b1));
 		fmt_dur(st.total_slp, opts, false, b2, sizeof(b2));
-		printf("Power:     %.*f%% running (%s) | %.*f%% sleeping (%s)\n",
-		       opts->decimals, st.rn_pct, b1, opts->decimals, st.slp_pct, b2);
+		printf("%sPower:%s     %s%.*f%%%s running (%s) | %s%.*f%%%s sleeping (%s)\n",
+		       cb, cr, cb, opts->decimals, st.rn_pct, cr, b1, cb, opts->decimals, st.slp_pct, cr, b2);
 	}
+
 	if (opts->kernel_mode)
-		printf("Kernel:    %s\n", cur->kernel);
+		printf("%sKernel:%s    %s\n", cb, cr, cur->kernel);
 
 	if (opts->bootid_mode)
-		printf("Boot ID:   %s\n", cur->bootid);
+		printf("%sBoot ID:%s   %s\n", cb, cr, cur->bootid);
 }
 
 void display_compat(const struct boot_record *recs, size_t count, const struct display_options *opts)
@@ -286,70 +315,44 @@ void display_compat(const struct boot_record *recs, size_t count, const struct d
 		return;
 	}
 
-	int64_t total_up = 0, total_rn = 0, total_slp = 0, total_down = 0;
-	int64_t ok_shut = 0, bad_shut = 0;
-	int64_t max_up = 0, max_up_ts = 0;
-	int64_t max_down = 0, max_down_ts = 0;
+	struct summary_stats st;
 
-	for (size_t i = 0; i < count; i++) {
-		const struct boot_record *r = &recs[i];
-
-		total_up += r->uptime;
-		total_rn += r->rntime;
-		total_slp += r->slptime;
-
-		if (r->endst == 1)
-			ok_shut++;
-		else if (r->endst == 0)
-			bad_shut++;
-
-		if (r->uptime >= max_up) {
-			max_up = r->uptime;
-			max_up_ts = r->btime;
-		}
-
-		if (i > 0) {
-			total_down += r->downtime;
-			if (r->downtime >= max_down) {
-				max_down = r->downtime;
-				const struct boot_record *prev = &recs[i - 1];
-
-				max_down_ts = (prev->endst == 1 && prev->offbtime > 0) ? prev->offbtime : r->btime;
-			}
-		}
-	}
+	calc_summary(recs, count, &st);
 
 	const struct boot_record *cur = &recs[count - 1];
 	int64_t life = (cur->btime + cur->uptime) - recs[0].btime;
 
-	if (life < total_up + total_down)
-		life = total_up + total_down;
+	if (life < st.total_up + st.total_down)
+		life = st.total_up + st.total_down;
 
-	double up_pct = (life > 0) ? (100.0 * (double)total_up / (double)life) : 100.0;
-	double down_pct = (life > 0) ? (100.0 * (double)total_down / (double)life) : 0.0;
-
+	double up_pct = (life > 0) ? (100.0 * (double)st.total_up / (double)life) : 100.0;
+	double down_pct = (life > 0) ? (100.0 * (double)st.total_down / (double)life) : 0.0;
+	const char *cr = opts->color_mode ? ANSI_RESET : "";
+	const char *c_ok = opts->color_mode ? ANSI_GREEN : "";
+	const char *c_bad = opts->color_mode ? ANSI_RED : "";
 	char b1[64], b2[64];
 
 	fmt_ts(recs[0].btime, opts, b1, sizeof(b1));
 	printf("System startups:      %zu  since  %s\n", count, b1);
-	printf("System shutdowns:     %" PRId64 " ok  +  %" PRId64 " bad\n", ok_shut, bad_shut);
+	printf("System shutdowns:     %s%" PRId64 " ok%s  +  %s%" PRId64 " bad%s\n",
+	       c_ok, st.ok_shut, cr, c_bad, st.bad_shut, cr);
 	fmt_dur(life, opts, true, b1, sizeof(b1));
 	printf("System life:          %s\n\n", b1);
 
-	fmt_dur(total_up, opts, false, b1, sizeof(b1));
+	fmt_dur(st.total_up, opts, false, b1, sizeof(b1));
 	printf("System uptime:        %.*f%%  =  %s\n", opts->decimals, up_pct, b1);
-	fmt_dur(total_up / (int64_t)count, opts, false, b1, sizeof(b1));
+	fmt_dur(st.total_up / (int64_t)count, opts, false, b1, sizeof(b1));
 	printf("Average uptime:       %s\n", b1);
-	fmt_dur(max_up, opts, false, b1, sizeof(b1));
-	fmt_ts(max_up_ts, opts, b2, sizeof(b2));
+	fmt_dur(st.max_up, opts, false, b1, sizeof(b1));
+	fmt_ts(st.max_up_ts, opts, b2, sizeof(b2));
 	printf("Longest uptime:       %s  from  %s\n\n", b1, b2);
 
-	fmt_dur(total_down, opts, false, b1, sizeof(b1));
+	fmt_dur(st.total_down, opts, false, b1, sizeof(b1));
 	printf("System downtime:      %.*f%%  =  %s\n", opts->decimals, down_pct, b1);
-	fmt_dur(count > 1 ? total_down / (int64_t)(count - 1) : 0, opts, false, b1, sizeof(b1));
+	fmt_dur(count > 1 ? st.total_down / (int64_t)(count - 1) : 0, opts, false, b1, sizeof(b1));
 	printf("Average downtime:     %s\n", b1);
-	fmt_dur(max_down, opts, false, b1, sizeof(b1));
-	fmt_ts(max_down_ts, opts, b2, sizeof(b2));
+	fmt_dur(st.max_down, opts, false, b1, sizeof(b1));
+	fmt_ts(st.max_down_ts, opts, b2, sizeof(b2));
 	printf("Longest downtime:     %s  from  %s\n\n", b1, b2);
 
 	fmt_dur(cur->uptime, opts, false, b1, sizeof(b1));
@@ -357,12 +360,12 @@ void display_compat(const struct boot_record *recs, size_t count, const struct d
 	printf("Current uptime:       %s  since  %s\n", b1, b2);
 
 	if (opts->power_mode) {
-		double rn_pct = (life > 0) ? (100.0 * (double)total_rn / (double)life) : 100.0;
-		double slp_pct = (life > 0) ? (100.0 * (double)total_slp / (double)life) : 0.0;
+		double rn_pct = (life > 0) ? (100.0 * (double)st.total_rn / (double)life) : 100.0;
+		double slp_pct = (life > 0) ? (100.0 * (double)st.total_slp / (double)life) : 0.0;
 
-		fmt_dur(total_rn, opts, false, b1, sizeof(b1));
+		fmt_dur(st.total_rn, opts, false, b1, sizeof(b1));
 		printf("Total running:        %.*f%%  =  %s\n", opts->decimals, rn_pct, b1);
-		fmt_dur(total_slp, opts, false, b1, sizeof(b1));
+		fmt_dur(st.total_slp, opts, false, b1, sizeof(b1));
 		printf("Total sleeping:       %.*f%%  =  %s\n", opts->decimals, slp_pct, b1);
 	}
 	if (opts->kernel_mode)
@@ -371,7 +374,6 @@ void display_compat(const struct boot_record *recs, size_t count, const struct d
 	if (opts->bootid_mode)
 		printf("Current bootid:       %s\n", cur->bootid);
 }
-
 
 void display_table(const struct boot_record *recs, size_t count, const struct display_options *opts)
 {
@@ -429,19 +431,19 @@ void display_table(const struct boot_record *recs, size_t count, const struct di
 		}
 	}
 
-	printf("%*s  %-*s  %*s  %-*s  %-3s  %*s",
-	       w_no, "No.", w_btime, "Startup Date", w_up, "Uptime",
-	       w_off, "Shutdown Date", "End", w_down, "Downtime");
+	const char *cb = opts->color_mode ? ANSI_BOLD : "";
+	const char *cr = opts->color_mode ? ANSI_RESET : "";
+
+	printf("%s%*s  %-*s  %*s  %-*s  %-3s  %*s",
+		   cb, w_no, "No.", w_btime, "Startup Date", w_up, "Uptime",
+		   w_off, "Shutdown Date", "End", w_down, "Downtime");
 	if (opts->power_mode)
 		printf("  %*s  %*s", w_rn, "Running", w_slp, "Sleeping");
-
 	if (opts->bootid_mode)
 		printf("  %-36s", "Boot ID");
-
 	if (opts->kernel_mode)
 		printf("  %s", "Kernel");
-
-	printf("\n");
+	printf("%s\n", cr);
 
 	struct formatted_row row;
 
@@ -451,9 +453,12 @@ void display_table(const struct boot_record *recs, size_t count, const struct di
 
 		format_row(r, idx, opts, &row);
 
-		printf("%*s  %-*s  %*s  %-*s  %-3s  %*s",
-		       w_no, row.no, w_btime, row.btime, w_up, row.uptime,
-		       w_off, row.offbtime, row.end, w_down, row.downtime);
+		const char *sc = opts->color_mode ? status_color(r->endst) : "";
+
+		printf("%*s  %-*s  %*s  %-*s  %s%-3s%s  %*s",
+			   w_no, row.no, w_btime, row.btime, w_up, row.uptime,
+			   w_off, row.offbtime, sc, row.end, cr, w_down, row.downtime);
+
 
 		if (opts->power_mode)
 			printf("  %*s  %*s", w_rn, row.rntime, w_slp, row.slptime);
@@ -475,41 +480,45 @@ void display_list(const struct boot_record *recs, size_t count, const struct dis
 		return;
 	}
 
+	const char *cb = opts->color_mode ? ANSI_BOLD : "";
+	const char *cr = opts->color_mode ? ANSI_RESET : "";
 	char b1[64], b2[64];
 
 	for (size_t i = 0; i < count; i++) {
 		size_t idx = opts->reverse_mode ? (count - 1 - i) : i;
 		const struct boot_record *r = &recs[idx];
+		const char *sc = opts->color_mode ? status_color(r->endst) : "";
 
 		fmt_ts(r->btime, opts, b1, sizeof(b1));
-		printf("Startup:   %" PRId64 "  at  %s\n", r->startup, b1);
+		printf("%sStartup:%s   %" PRId64 "  at  %s\n", cb, cr, r->startup, b1);
 
 		fmt_dur(r->uptime, opts, false, b1, sizeof(b1));
-		printf("Uptime:    %s\n", b1);
+		printf("%sUptime:%s    %s\n", cb, cr, b1);
 
 		if (opts->power_mode) {
 			fmt_dur(r->rntime, opts, false, b1, sizeof(b1));
 			fmt_dur(r->slptime, opts, false, b2, sizeof(b2));
-			printf("Power:     %s running  +  %s sleeping\n", b1, b2);
+			printf("%sPower:%s     %s running  +  %s sleeping\n", cb, cr, b1, b2);
 		}
 
 		if (r->endst == -1) {
-			printf("Shutdown:  Running\n");
+			printf("%sShutdown:%s  %sRunning%s\n", cb, cr, sc, cr);
 		} else {
 			fmt_ts(r->offbtime, opts, b1, sizeof(b1));
-			printf("Shutdown:  %s  at  %s\n", r->endst == 1 ? "OK" : "BAD", b1);
+			printf("%sShutdown:%s  %s%s%s  at  %s\n",
+			       cb, cr, sc, r->endst == 1 ? "OK" : "BAD", cr, b1);
 		}
 
 		if (idx > 0) {
 			fmt_dur(r->downtime, opts, false, b1, sizeof(b1));
-			printf("Downtime:  %s\n", b1);
+			printf("%sDowntime:%s  %s\n", cb, cr, b1);
 		}
 
 		if (opts->bootid_mode)
-			printf("Boot ID:   %s\n", r->bootid);
+			printf("%sBoot ID:%s   %s\n", cb, cr, r->bootid);
 
 		if (opts->kernel_mode)
-			printf("Kernel:    %s\n", r->kernel);
+			printf("%sKernel:%s    %s\n", cb, cr, r->kernel);
 
 		if (i + 1 < count)
 			printf("\n");
@@ -583,56 +592,32 @@ static void print_json_dur(const char *key, int64_t sec, const struct display_op
 static void print_json_summary(const struct boot_record *recs, size_t count,
 			       const struct display_options *opts)
 {
-	int64_t total_up = 0, total_rn = 0, total_slp = 0, total_down = 0;
-	int64_t ok_shut = 0, bad_shut = 0, max_up = 0, max_down = 0;
+	struct summary_stats st;
 
-	for (size_t i = 0; i < count; i++) {
-		const struct boot_record *r = &recs[i];
-
-		total_up += r->uptime;
-		total_rn += r->rntime;
-		total_slp += r->slptime;
-		if (r->endst == 1)
-			ok_shut++;
-		else if (r->endst == 0)
-			bad_shut++;
-		if (r->uptime > max_up)
-			max_up = r->uptime;
-		if (i > 0) {
-			total_down += r->downtime;
-			if (r->downtime > max_down)
-				max_down = r->downtime;
-		}
-	}
-
-	int64_t life = total_up + total_down;
-	double up_pct = (life > 0) ? (100.0 * (double)total_up / (double)life) : 100.0;
-	double down_pct = (life > 0) ? (100.0 * (double)total_down / (double)life) : 0.0;
+	calc_summary(recs, count, &st);
 
 	printf("  \"summary\": {\n");
 	printf("    \"startups\": %zu,\n", count);
-	printf("    \"ok_shutdowns\": %" PRId64 ",\n", ok_shut);
-	printf("    \"bad_shutdowns\": %" PRId64 ",\n", bad_shut);
-	printf("    \"uptime_pct\": %.*f,\n", opts->decimals, up_pct);
-	printf("    \"downtime_pct\": %.*f,\n", opts->decimals, down_pct);
-	print_json_dur("total_uptime", total_up, opts, "    ", true);
-	print_json_dur("avg_uptime", count > 0 ? total_up / (int64_t)count : 0, opts, "    ", true);
-	print_json_dur("max_uptime", max_up, opts, "    ", true);
-	print_json_dur("total_downtime", total_down, opts, "    ", true);
-	print_json_dur("avg_downtime", count > 1 ? total_down / (int64_t)(count - 1) : 0, opts, "    ", true);
-	print_json_dur("max_downtime", max_down, opts, "    ", opts->power_mode);
+	printf("    \"ok_shutdowns\": %" PRId64 ",\n", st.ok_shut);
+	printf("    \"bad_shutdowns\": %" PRId64 ",\n", st.bad_shut);
+	printf("    \"uptime_pct\": %.*f,\n", opts->decimals, st.up_pct);
+	printf("    \"downtime_pct\": %.*f,\n", opts->decimals, st.down_pct);
+	print_json_dur("total_uptime", st.total_up, opts, "    ", true);
+	print_json_dur("avg_uptime", count > 0 ? st.total_up / (int64_t)count : 0, opts, "    ", true);
+	print_json_dur("max_uptime", st.max_up, opts, "    ", true);
+	print_json_dur("total_downtime", st.total_down, opts, "    ", true);
+	print_json_dur("avg_downtime", count > 1 ? st.total_down / (int64_t)(count - 1) : 0, opts, "    ", true);
+	print_json_dur("max_downtime", st.max_down, opts, "    ", opts->power_mode);
 
 	if (opts->power_mode) {
-		double rn_pct = (life > 0) ? (100.0 * (double)total_rn / (double)life) : 100.0;
-		double slp_pct = (life > 0) ? (100.0 * (double)total_slp / (double)life) : 0.0;
-
-		printf("    \"running_pct\": %.*f,\n", opts->decimals, rn_pct);
-		printf("    \"sleeping_pct\": %.*f,\n", opts->decimals, slp_pct);
-		print_json_dur("total_running", total_rn, opts, "    ", true);
-		print_json_dur("total_sleeping", total_slp, opts, "    ", false);
+		printf("    \"running_pct\": %.*f,\n", opts->decimals, st.rn_pct);
+		printf("    \"sleeping_pct\": %.*f,\n", opts->decimals, st.slp_pct);
+		print_json_dur("total_running", st.total_rn, opts, "    ", true);
+		print_json_dur("total_sleeping", st.total_slp, opts, "    ", false);
 	}
 	printf("  },\n");
 }
+
 
 static void print_json_record(const struct boot_record *r, size_t idx,
 			      const struct display_options *opts)

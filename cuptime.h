@@ -33,6 +33,12 @@ enum end_filter {
 	END_FILTER_RUN,
 };
 
+enum color_mode {
+	COLOR_AUTO = 0,
+	COLOR_ALWAYS,
+	COLOR_NEVER,
+};
+
 struct boot_record {
 	int64_t startup;
 	int64_t btime;
@@ -55,6 +61,7 @@ struct display_options {
 	bool power_mode : 1;
 	bool kernel_mode : 1;
 	bool bootid_mode : 1;
+	bool color_mode : 1;
 };
 
 int db_sync_and_load(const char *db_path, bool write_mode, bool graceful, bool kernel_mode, struct boot_record **out_recs, size_t *out_count);

@@ -90,6 +90,9 @@ jobs:
           ./cuptime -t --since 2020 --until 2030-01 -f /tmp/test_cuptime.db
           ./cuptime -j -f /tmp/test_cuptime.db | jq -e '.summary.startups >= 1 and (.records | length) >= 1'
           ./cuptime --format json -s -p -k -b -r -f /tmp/test_cuptime.db | jq -e '.summary.total_uptime >= 0'
+          ./cuptime -t --color=always -f /tmp/test_cuptime.db
+          ./cuptime -t --color=never -f /tmp/test_cuptime.db
+          NO_COLOR=1 ./cuptime --color -f /tmp/test_cuptime.db
           rm -f /tmp/test_cuptime.db
 
       - name: Test make install to staging directory
@@ -100,6 +103,9 @@ jobs:
           test -f /tmp/stage/usr/lib/systemd/system/cuptime.service
           test -f /tmp/stage/usr/lib/systemd/system/cuptime-sync.service
           test -f /tmp/stage/usr/lib/systemd/system/cuptime.timer
+          test -f /tmp/stage/usr/share/bash-completion/completions/cuptime
+          test -f /tmp/stage/usr/share/zsh/site-functions/_cuptime
+          test -f /tmp/stage/usr/share/fish/vendor_completions.d/cuptime.fish
 
   build-archlinux:
     runs-on: ubuntu-latest
@@ -141,6 +147,9 @@ jobs:
           test -f /usr/lib/systemd/system/cuptime.service
           test -f /usr/lib/systemd/system/cuptime-sync.service
           test -f /usr/lib/systemd/system/cuptime.timer
+          test -f /usr/share/bash-completion/completions/cuptime
+          test -f /usr/share/zsh/site-functions/_cuptime
+          test -f /usr/share/fish/vendor_completions.d/cuptime.fish
           systemd-analyze verify --man=no /usr/lib/systemd/system/cuptime.service /usr/lib/systemd/system/cuptime-sync.service /usr/lib/systemd/system/cuptime.timer
           su -s /bin/sh cuptime -c "cuptime -x"
           cuptime

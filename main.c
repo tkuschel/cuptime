@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 #include "cuptime.h"
-#include <ctype.h>
 #include <errno.h>
 #include <getopt.h>
 #include <inttypes.h>
@@ -8,12 +7,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
+#include <unistd.h>
 
 enum {
 	OPT_SINCE = 1000,
 	OPT_UNTIL,
 	OPT_END,
+	OPT_COLOR,
 };
 
 static void print_help(const char *prog)
@@ -29,6 +31,7 @@ static void print_help(const char *prog)
 	printf("  -F, --format <fmt>       Output format: default, compat, table, list, csv, json\n");
 	printf("  -D, --delimiter <char>   CSV field delimiter (default: ',', supports '\\t')\n");
 	printf("  -r, --reverse            Reverse output order (newest entries first)\n");
+	printf("      --color[=WHEN]       Colorize output: auto (default), always, never\n");
 	printf("      --since <time>       Filter records starting at timestamp/date (e.g. 7d, 2w, 6M, 1y, 2026-12)\n");
 	printf("      --until <time>       Filter records up to timestamp/date\n");
 	printf("      --tsince <time>      Filter records starting at timestamp/date (e.g. -7d, 2026-12-01)\n");
@@ -49,17 +52,17 @@ static void print_help(const char *prog)
 
 static bool parse_format(const char *arg, enum output_format *out_fmt)
 {
-	if (strcmp(arg, "default") == 0)
+	if (strcasecmp(arg, "default") == 0)
 		*out_fmt = FORMAT_DEFAULT;
-	else if (strcmp(arg, "compat") == 0)
+	else if (strcasecmp(arg, "compat") == 0)
 		*out_fmt = FORMAT_COMPAT;
-	else if (strcmp(arg, "table") == 0)
+	else if (strcasecmp(arg, "table") == 0)
 		*out_fmt = FORMAT_TABLE;
-	else if (strcmp(arg, "list") == 0)
+	else if (strcasecmp(arg, "list") == 0)
 		*out_fmt = FORMAT_LIST;
-	else if (strcmp(arg, "csv") == 0)
+	else if (strcasecmp(arg, "csv") == 0)
 		*out_fmt = FORMAT_CSV;
-	else if (strcmp(arg, "json") == 0)
+	else if (strcasecmp(arg, "json") == 0)
 		*out_fmt = FORMAT_JSON;
 	else
 		return false;
@@ -69,16 +72,45 @@ static bool parse_format(const char *arg, enum output_format *out_fmt)
 
 static bool parse_end_filter(const char *arg, enum end_filter *out_end)
 {
-	if (strcmp(arg, "ok") == 0 || strcmp(arg, "OK") == 0)
+	if (strcasecmp(arg, "ok") == 0)
 		*out_end = END_FILTER_OK;
-	else if (strcmp(arg, "bad") == 0 || strcmp(arg, "BAD") == 0)
+	else if (strcasecmp(arg, "bad") == 0)
 		*out_end = END_FILTER_BAD;
-	else if (strcmp(arg, "run") == 0 || strcmp(arg, "RUN") == 0)
+	else if (strcasecmp(arg, "run") == 0)
 		*out_end = END_FILTER_RUN;
 	else
 		return false;
 
 	return true;
+}
+
+static bool parse_color_mode(const char *arg, enum color_mode *out_color)
+{
+	if (!arg || strcasecmp(arg, "auto") == 0)
+		*out_color = COLOR_AUTO;
+	else if (strcasecmp(arg, "always") == 0 || strcasecmp(arg, "yes") == 0)
+		*out_color = COLOR_ALWAYS;
+	else if (strcasecmp(arg, "never") == 0 || strcasecmp(arg, "no") == 0)
+		*out_color = COLOR_NEVER;
+	else
+		return false;
+
+	return true;
+}
+
+static bool resolve_color(enum color_mode mode, enum output_format fmt)
+{
+	if (fmt == FORMAT_CSV || fmt == FORMAT_JSON || mode == COLOR_NEVER)
+		return false;
+	if (mode == COLOR_ALWAYS)
+		return true;
+
+	const char *no_color = getenv("NO_COLOR");
+
+	if (no_color && *no_color != '\0')
+		return false;
+
+	return isatty(STDOUT_FILENO) != 0;
 }
 
 static bool parse_time_arg(const char *arg, int64_t now, int64_t *out_ts)
@@ -249,6 +281,7 @@ int main(int argc, char **argv)
 	int64_t tsince = -1;
 	int64_t tuntil = -1;
 	enum end_filter end_flt = END_FILTER_ALL;
+	enum color_mode color_opt = COLOR_AUTO;
 	int format_count = 0;
 	bool silent_mode = false;
 	bool graceful_mode = false;
@@ -268,6 +301,7 @@ int main(int argc, char **argv)
 		{"format",    required_argument, nullptr, 'F'},
 		{"delimiter", required_argument, nullptr, 'D'},
 		{"reverse",   no_argument,       nullptr, 'r'},
+		{"color",     optional_argument, nullptr, OPT_COLOR},
 		{"since",     required_argument, nullptr, OPT_SINCE},
 		{"until",     required_argument, nullptr, OPT_UNTIL},
 		{"tsince",    required_argument, nullptr, OPT_SINCE},
@@ -331,6 +365,12 @@ int main(int argc, char **argv)
 			break;
 		case 'r':
 			opts.reverse_mode = true;
+			break;
+		case OPT_COLOR:
+			if (!parse_color_mode(optarg, &color_opt)) {
+				fprintf(stderr, "Invalid --color value: %s (expected auto, always, never)\n", optarg);
+				return 1;
+			}
 			break;
 		case OPT_SINCE:
 			if (!parse_time_arg(optarg, now, &tsince)) {
@@ -423,6 +463,8 @@ int main(int argc, char **argv)
 
 	if (tsince >= 0 || tuntil >= 0 || end_flt != END_FILTER_ALL)
 		filter_records(&recs, &count, tsince, tuntil, end_flt);
+
+	opts.color_mode = resolve_color(color_opt, opts.format);
 
 	switch (opts.format) {
 	case FORMAT_TABLE:

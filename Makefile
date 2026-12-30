@@ -1,7 +1,10 @@
-PREFIX  ?= /usr
-BINDIR  ?= $(PREFIX)/bin
-MANDIR  ?= $(PREFIX)/share/man/man1
-UNITDIR ?= $(PREFIX)/lib/systemd/system
+PREFIX      ?= /usr
+BINDIR      ?= $(PREFIX)/bin
+MANDIR      ?= $(PREFIX)/share/man/man1
+UNITDIR     ?= $(PREFIX)/lib/systemd/system
+BASHCOMPDIR ?= $(PREFIX)/share/bash-completion/completions
+ZSHCOMPDIR  ?= $(PREFIX)/share/zsh/site-functions
+FISHCOMPDIR ?= $(PREFIX)/share/fish/vendor_completions.d
 
 CC             ?= cc
 STRIP          ?= strip
@@ -54,6 +57,9 @@ install: all
 	install -Dm644 systemd/cuptime-sync.service "$(DESTDIR)$(UNITDIR)/cuptime-sync.service"
 	sed -i "s|/usr/bin/cuptime|$(BINDIR)/cuptime|g" "$(DESTDIR)$(UNITDIR)/cuptime-sync.service"
 	install -Dm644 systemd/cuptime.timer "$(DESTDIR)$(UNITDIR)/cuptime.timer"
+	install -Dm644 completions/cuptime.bash "$(DESTDIR)$(BASHCOMPDIR)/cuptime"
+	install -Dm644 completions/_cuptime "$(DESTDIR)$(ZSHCOMPDIR)/_cuptime"
+	install -Dm644 completions/cuptime.fish "$(DESTDIR)$(FISHCOMPDIR)/cuptime.fish"
 
 uninstall:
 	rm -f "$(DESTDIR)$(BINDIR)/$(TARGET)"
@@ -61,6 +67,9 @@ uninstall:
 	rm -f "$(DESTDIR)$(UNITDIR)/cuptime.service"
 	rm -f "$(DESTDIR)$(UNITDIR)/cuptime-sync.service"
 	rm -f "$(DESTDIR)$(UNITDIR)/cuptime.timer"
+	rm -f "$(DESTDIR)$(BASHCOMPDIR)/cuptime"
+	rm -f "$(DESTDIR)$(ZSHCOMPDIR)/_cuptime"
+	rm -f "$(DESTDIR)$(FISHCOMPDIR)/cuptime.fish"
 
 clean:
 	rm -f $(TARGET) $(OBJS)

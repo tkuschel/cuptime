@@ -1,0 +1,29 @@
+#compdef cuptime
+
+_cuptime() {
+	_arguments -s -S \
+		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-C,--compat}'[Output summary in 1:1 tuptime-compatible format]' \
+		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-t,--table}'[Print all boot records as a formatted table]' \
+		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-l,--list}'[Print all boot records as a chronological list]' \
+		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-c,--csv}'[Output all boot records as CSV]' \
+		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-j,--json}'[Output summary and boot records as JSON]' \
+		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-F+,--format=}'[Select output format]:format:(default compat table list csv json)' \
+		{-D+,--delimiter=}'[CSV field delimiter]:delimiter:("," ";" "\\t" tab)' \
+		{-r,--reverse}'[Reverse output order (newest entries first)]' \
+		'--color=-[Colorize output]:when:(auto always never)' \
+		'(--since --tsince)'{--since=,--tsince=}'[Filter records starting at timestamp/date]:time:(1h 24h 7d 2w 1M 6M 1y)' \
+		'(--until --tuntil)'{--until=,--tuntil=}'[Filter records up to timestamp/date]:time:(1h 24h 7d 2w 1M 6M 1y)' \
+		'--end=[Filter by shutdown status]:status:(ok bad run)' \
+		{-e+,--dec=}'[Decimal places for percentages (0-12)]:decimals:(0 1 2 3 4 6 12)' \
+		{-s,--seconds}'[Display durations and timestamps as raw seconds]' \
+		{-p,--power}'[Include active (running) and sleeping breakdown]' \
+		{-k,--kernel}'[Include kernel information]' \
+		{-b,--bootid}'[Include kernel boot UUIDs]' \
+		{-f+,--file=}'[Database file path]:database file:_files' \
+		{-x,--silent}'[Update database silently without output]' \
+		{-g,--graceful}'[Record a clean shutdown]' \
+		'(- *)'{-v,--version}'[Show version information]' \
+		'(- *)'{-h,--help}'[Show help message]'
+}
+
+_cuptime "$@"

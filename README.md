@@ -110,11 +110,11 @@ cuptime -t --end bad
 | `-t` | `--table` | Print all boot records as a formatted table |
 | `-l` | `--list` | Print all boot records as a detailed chronological list |
 | `-c` | `--csv` | Output all boot records as CSV (alias for `--format csv`) |
-
 | `-j` | `--json` | Output summary and boot records as JSON (alias for `--format json`) |
 | `-F <fmt>` | `--format <fmt>` | Output format: `default`, `compat`, `table`, `list`, `csv`, `json` |
 | `-D <char>` | `--delimiter <char>` | CSV field delimiter (default: `,`, supports `\t`) |
 | `-r` | `--reverse` | Reverse output order (newest entries first) |
+| | `--color[=WHEN]` | Colorize terminal output: `auto` (default), `always`, or `never` (respects `NO_COLOR`) |
 | | `--since <time>` | Filter records starting at Unix timestamp, ISO date (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`), or relative offset (`7d`, `2w`, `6M`, `1y`, `24h`) (alias: `--tsince`) |
 | | `--until <time>` | Filter records up to Unix timestamp, ISO date, or relative offset (alias: `--tuntil`) |
 | | `--end <status>` | Filter by shutdown status: `ok`, `bad`, or `run` |
@@ -186,6 +186,9 @@ sudo systemctl enable --now cuptime.service cuptime.timer
 make
 sudo make PREFIX=/usr install
 ```
+
+`make install` also installs shell completions for **Bash**, **Zsh**, and **Fish**.
+
 
 Create the dedicated `cuptime` system user, prepare `/var/lib/cuptime`, and enable the `systemd` units:
 ```bash

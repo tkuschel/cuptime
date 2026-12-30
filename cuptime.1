@@ -36,6 +36,9 @@ Field delimiter for CSV output (default: \fB,\fR; supports \fB\\t\fR or \fBtab\f
 .BR \-r ", " \-\-reverse
 Reverse output order (newest entries first).
 .TP
+.BR \-\-color [=\fIWHEN\fR]
+Colorize terminal output: \fBauto\fR (default), \fBalways\fR, or \fBnever\fR. Respects the \fBNO_COLOR\fR environment variable and is automatically disabled for CSV and JSON output.
+.TP
 .BR \-\-since " " \fItime\fR
 Filter boot records starting at Unix timestamp, ISO date (\fBYYYY\fR, \fBYYYY-MM\fR, \fBYYYY-MM-DD\fR, or \fBYYYY-MM-DD HH:MM:SS\fR), or relative offset (e.g. \fB7d\fR, \fB2w\fR, \fB6M\fR, \fB1y\fR, \fB24h\fR, \fB30m\fR). Also accepts \fB\-\-tsince\fR.
 .TP
@@ -86,6 +89,15 @@ An error occurred (invalid command-line arguments, database error, or permission
 .TP
 .I /var/lib/cuptime/cuptime.db
 Default SQLite database storing historical boot records.
+.TP
+.I /usr/share/bash-completion/completions/cuptime
+Bash completion script.
+.TP
+.I /usr/share/zsh/site-functions/_cuptime
+Zsh completion function.
+.TP
+.I /usr/share/fish/vendor_completions.d/cuptime.fish
+Fish completion script.
 .SH SEE ALSO
 .BR uptime (1),
 .BR tuptime (1),
