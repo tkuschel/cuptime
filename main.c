@@ -390,8 +390,8 @@ int main(int argc, char **argv)
 
 			if (errno == ERANGE || *optarg == '\0' || *endptr != '\0' ||
 				   optarg[0] == '-' || val == 0 || val > SIZE_MAX) {
-					fprintf(stderr, "Invalid limit value: %s (expected positive integer)\n", optarg);
-					return 1;
+				fprintf(stderr, "Invalid limit value: %s (expected positive integer)\n", optarg);
+				return 1;
 			}
 			limit_n = (size_t)val;
 			has_limit = true;

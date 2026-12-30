@@ -270,7 +270,7 @@ void display_compact(const struct boot_record *recs, size_t count, const struct 
 	const char *cb = opts->color_mode ? ANSI_BOLD : "";
 	const char *cr = opts->color_mode ? ANSI_RESET : "";
 	const char *c_ok = opts->color_mode ? ANSI_GREEN : "";
-	const char *c_bad = opts->color_mode ? ANSI_RED : "";
+	const char *c_bad = (opts->color_mode && st.bad_shut > 0) ? ANSI_RED : "";
 
 	fmt_ts(recs[0].btime, opts, b1, sizeof(b1));
 	printf("%sStartups:%s  %s%zu%s (%s%" PRId64 " ok%s, %s%" PRId64 " bad%s) since %s\n",
@@ -329,7 +329,7 @@ void display_compat(const struct boot_record *recs, size_t count, const struct d
 	double down_pct = (life > 0) ? (100.0 * (double)st.total_down / (double)life) : 0.0;
 	const char *cr = opts->color_mode ? ANSI_RESET : "";
 	const char *c_ok = opts->color_mode ? ANSI_GREEN : "";
-	const char *c_bad = opts->color_mode ? ANSI_RED : "";
+	const char *c_bad = (opts->color_mode && st.bad_shut > 0) ? ANSI_RED : "";
 	char b1[64], b2[64];
 
 	fmt_ts(recs[0].btime, opts, b1, sizeof(b1));
