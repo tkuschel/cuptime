@@ -30,6 +30,7 @@ static void print_help(const char *prog)
 	printf("  -F, --format <fmt>       Output format: default, compat, table, list, csv, json\n");
 	printf("  -D, --delimiter <char>   CSV field delimiter (default: ',', supports '\\t')\n");
 	printf("  -r, --reverse            Reverse output order (newest entries first)\n");
+	printf("  -n, --limit <N>          Show only the last N boot records\n");
 	printf("      --color[=WHEN]       Colorize output: auto (default), always, never\n");
 	printf("      --since <time>       Filter records starting at timestamp/date (e.g. 7d, 2w, 6M, 1y, 2026-12)\n");
 	printf("      --until <time>       Filter records up to timestamp/date\n");
@@ -273,6 +274,17 @@ static void filter_records(struct boot_record **recs_ptr, size_t *count_ptr,
 	*count_ptr = out_n;
 }
 
+static void limit_records(struct boot_record *recs, size_t *count_ptr, size_t limit)
+{
+	size_t count = *count_ptr;
+
+	if (limit >= count)
+		return;
+
+	memmove(recs, recs + (count - limit), limit * sizeof(*recs));
+	*count_ptr = limit;
+}
+
 int main(int argc, char **argv)
 {
 	const char *db_path = DEFAULT_DB;
@@ -282,6 +294,8 @@ int main(int argc, char **argv)
 	enum end_filter end_flt = END_FILTER_ALL;
 	enum color_mode color_opt = COLOR_AUTO;
 	int format_count = 0;
+	size_t limit_n = 0;
+	bool has_limit = false;
 	bool silent_mode = false;
 	bool graceful_mode = false;
 
@@ -300,6 +314,8 @@ int main(int argc, char **argv)
 		{"format",    required_argument, nullptr, 'F'},
 		{"delimiter", required_argument, nullptr, 'D'},
 		{"reverse",   no_argument,       nullptr, 'r'},
+		{"limit",     required_argument, nullptr, 'n'},
+		{"last",      required_argument, nullptr, 'n'},
 		{"color",     optional_argument, nullptr, OPT_COLOR},
 		{"colour",    optional_argument, nullptr, OPT_COLOR},
 		{"since",     required_argument, nullptr, OPT_SINCE},
@@ -322,7 +338,7 @@ int main(int argc, char **argv)
 
 	int opt;
 
-	while ((opt = getopt_long(argc, argv, "CtlrcjF:D:re:spkbf:xgvh", long_opts, nullptr)) != -1) {
+	while ((opt = getopt_long(argc, argv, "Ctlrn:cjF:D:re:spkbf:xgvh", long_opts, nullptr)) != -1) {
 		switch (opt) {
 		case 'C':
 			opts.format = FORMAT_COMPAT;
@@ -366,6 +382,21 @@ int main(int argc, char **argv)
 		case 'r':
 			opts.reverse_mode = true;
 			break;
+		case 'n': {
+			char *endptr = nullptr;
+
+			errno = 0;
+			unsigned long long val = strtoull(optarg, &endptr, 10);
+
+			if (errno == ERANGE || *optarg == '\0' || *endptr != '\0' ||
+				   optarg[0] == '-' || val == 0 || val > SIZE_MAX) {
+					fprintf(stderr, "Invalid limit value: %s (expected positive integer)\n", optarg);
+					return 1;
+			}
+			limit_n = (size_t)val;
+			has_limit = true;
+			break;
+		}
 		case OPT_COLOR:
 			if (!optarg && optind < argc && argv[optind][0] != '-') {
 				if (parse_color_mode(argv[optind], &color_opt)) {
@@ -469,6 +500,8 @@ int main(int argc, char **argv)
 
 	if (tsince >= 0 || tuntil >= 0 || end_flt != END_FILTER_ALL)
 		filter_records(&recs, &count, tsince, tuntil, end_flt);
+	if (has_limit)
+		limit_records(recs, &count, limit_n);
 
 	opts.color_mode = resolve_color(color_opt, opts.format);
 

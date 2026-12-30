@@ -114,7 +114,8 @@ cuptime -t --end bad
 | `-F <fmt>` | `--format <fmt>` | Output format: `default`, `compat`, `table`, `list`, `csv`, `json` |
 | `-D <char>` | `--delimiter <char>` | CSV field delimiter (default: `,`, supports `\t`) |
 | `-r` | `--reverse` | Reverse output order (newest entries first) |
-| | `--color[=WHEN]` | Colorize terminal output: `auto` (default), `always`, or `never` (respects `NO_COLOR`) |
+| `-n <N>` | `--limit <N>` | Show only the last `N` boot records (alias: `--last`) |
+| | `--color[=WHEN]` | Colorize terminal output: `auto` (default), `always`, or `never` (alias: `--colour`; respects `NO_COLOR`) |
 | | `--since <time>` | Filter records starting at Unix timestamp, ISO date (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`), or relative offset (`7d`, `2w`, `6M`, `1y`, `24h`) (alias: `--tsince`) |
 | | `--until <time>` | Filter records up to Unix timestamp, ISO date, or relative offset (alias: `--tuntil`) |
 | | `--end <status>` | Filter by shutdown status: `ok`, `bad`, or `run` |

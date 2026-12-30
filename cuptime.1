@@ -36,7 +36,10 @@ Field delimiter for CSV output (default: \fB,\fR; supports \fB\\t\fR or \fBtab\f
 .BR \-r ", " \-\-reverse
 Reverse output order (newest entries first).
 .TP
-.BR \-\-color [=\fIWHEN\fR]
+.BR \-n ", " \-\-limit " " \fIN\fR
+Show only the last \fIN\fR boot records (also accepts \fB\-\-last\fR).
+.TP
+.BR \-\-color [=\fIWHEN\fR], " " \-\-colour [=\fIWHEN\fR]
 Colorize terminal output: \fBauto\fR (default), \fBalways\fR, or \fBnever\fR. Respects the \fBNO_COLOR\fR environment variable and is automatically disabled for CSV and JSON output.
 .TP
 .BR \-\-since " " \fItime\fR
