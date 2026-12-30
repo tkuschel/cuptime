@@ -2,7 +2,6 @@
 #include "cuptime.h"
 #include <errno.h>
 #include <getopt.h>
-#include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -302,6 +301,7 @@ int main(int argc, char **argv)
 		{"delimiter", required_argument, nullptr, 'D'},
 		{"reverse",   no_argument,       nullptr, 'r'},
 		{"color",     optional_argument, nullptr, OPT_COLOR},
+		{"colour",    optional_argument, nullptr, OPT_COLOR},
 		{"since",     required_argument, nullptr, OPT_SINCE},
 		{"until",     required_argument, nullptr, OPT_UNTIL},
 		{"tsince",    required_argument, nullptr, OPT_SINCE},
@@ -367,7 +367,13 @@ int main(int argc, char **argv)
 			opts.reverse_mode = true;
 			break;
 		case OPT_COLOR:
-			if (!parse_color_mode(optarg, &color_opt)) {
+			if (!optarg && optind < argc && argv[optind][0] != '-') {
+				if (parse_color_mode(argv[optind], &color_opt)) {
+					optind++;
+					break;
+				}
+			}
+			if (!parse_color_mode(optarg ? optarg : "always", &color_opt)) {
 				fprintf(stderr, "Invalid --color value: %s (expected auto, always, never)\n", optarg);
 				return 1;
 			}
