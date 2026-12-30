@@ -70,6 +70,16 @@ jobs:
 
       - name: Test database initialization & CLI flags
         run: |
+          rm -f /tmp/test_cuptime.db
+          python3 -c '
+          import sqlite3, time
+          now = int(time.time())
+          con = sqlite3.connect("/tmp/test_cuptime.db")
+          con.execute("CREATE TABLE tuptime (bootid TEXT,btime INTEGER,uptime INTEGER,rntime INTEGER,slptime INTEGER,offbtime INTEGER,endst INTEGER,downtime INTEGER,kernel TEXT);")
+          con.execute("INSERT INTO tuptime VALUES (?,?,?,?,?,?,?,?,?);", ("00000000-0000-0000-0000-000000000001", now - 200000, 3600, 3000, 600, now - 196400, 1, 0, "Linux-test"))
+          con.execute("INSERT INTO tuptime VALUES (?,?,?,?,?,?,?,?,?);", ("00000000-0000-0000-0000-000000000002", now - 100000, 7200, 7200, 0, now - 92800, -1, 96400, "Linux-test"))
+          con.commit()
+          '
           ./cuptime -v
           ./cuptime -h
           ./cuptime -x -f /tmp/test_cuptime.db
@@ -77,7 +87,9 @@ jobs:
           ./cuptime -C -e 6 -f /tmp/test_cuptime.db
           ./cuptime -t -p -k -b -f /tmp/test_cuptime.db
           ./cuptime -l -s -f /tmp/test_cuptime.db
-          ./cuptime -g -f /tmp/test_cuptime.db
+          ./cuptime --end ok -f /tmp/test_cuptime.db
+          ./cuptime --end bad -f /tmp/test_cuptime.db
+          ./cuptime --end run -f /tmp/test_cuptime.db
           ./cuptime -c -f /tmp/test_cuptime.db
           ./cuptime --format csv -D ';' -p -k -b -s -f /tmp/test_cuptime.db
           ./cuptime --csv -D '\t' -f /tmp/test_cuptime.db
@@ -88,11 +100,13 @@ jobs:
           ./cuptime --tsince -7d --tuntil 2030-01-01 -f /tmp/test_cuptime.db
           ./cuptime --since 2w --until 1d -f /tmp/test_cuptime.db
           ./cuptime -t --since 2020 --until 2030-01 -f /tmp/test_cuptime.db
-          ./cuptime -j -f /tmp/test_cuptime.db | jq -e '.summary.startups >= 1 and (.records | length) >= 1'
-          ./cuptime --format json -s -p -k -b -r -f /tmp/test_cuptime.db | jq -e '.summary.total_uptime >= 0'
+          ./cuptime -j -f /tmp/test_cuptime.db | jq -e '.summary.startups == 3 and .summary.ok_shutdowns == 1 and .summary.bad_shutdowns == 1 and (.records | length) == 3'
+          ./cuptime --format json -s -p -k -b -r -f /tmp/test_cuptime.db | jq -e '.summary.total_uptime >= 10800'
           ./cuptime -t --color=always -f /tmp/test_cuptime.db
           ./cuptime -t --color=never -f /tmp/test_cuptime.db
           NO_COLOR=1 ./cuptime --color -f /tmp/test_cuptime.db
+          ./cuptime -g -f /tmp/test_cuptime.db
+          python3 -c 'import sqlite3; assert sqlite3.connect("/tmp/test_cuptime.db").execute("SELECT endst FROM tuptime WHERE rowid=3").fetchone()[0] == 1'
           rm -f /tmp/test_cuptime.db
 
       - name: Test make install to staging directory
