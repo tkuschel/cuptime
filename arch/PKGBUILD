@@ -9,7 +9,7 @@ license=('MIT')
 depends=('sqlite')
 install=cuptime.install
 source=("${pkgname}-${pkgver}.tar.gz::${url}/releases/download/v${pkgver}/${pkgname}-${pkgver}.tar.gz")
-sha256sums=('f706049f4e785c8e7eca2bd1fff6a43f145ef2ddd45feee05b0cf44b93e464be')
+sha256sums=('d6ab710058fb0f7296a16f0c490e5863d40e105aa64c058ca5d8055bb24a34d1')
 
 build() {
     cd "$srcdir/${pkgname}-${pkgver}"

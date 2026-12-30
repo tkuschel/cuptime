@@ -13,7 +13,11 @@ _cuptime()
 			COMPREPLY=($(compgen -W ", ; tab" -- "$cur"))
 			return
 			;;
-		--color)
+		-n|--limit|--last)
+			COMPREPLY=($(compgen -W "5 10 20 50 100" -- "$cur"))
+			return
+			;;
+		--color|--colour)
 			COMPREPLY=($(compgen -W "auto always never" -- "$cur"))
 			return
 			;;
@@ -35,14 +39,15 @@ _cuptime()
 			;;
 	esac
 
-	if [[ "$cur" == --color=* ]]; then
-		local val="${cur#--color=}"
-		COMPREPLY=($(compgen -P "--color=" -W "auto always never" -- "$val"))
+	if [[ "$cur" == --color=* || "$cur" == --colour=* ]]; then
+		local prefix="${cur%%=*}="
+		local val="${cur#*=}"
+		COMPREPLY=($(compgen -P "$prefix" -W "auto always never" -- "$val"))
 		return
 	fi
 
 	if [[ "$cur" == -* ]]; then
-		local opts="-C --compat -t --table -l --list -c --csv -j --json -F --format -D --delimiter -r --reverse --color --since --until --tsince --tuntil --end -e --dec -s --seconds -p --power -k --kernel -b --bootid -f --file -x --silent -g --graceful -v --version -h --help"
+		local opts="-C --compat -t --table -l --list -c --csv -j --json -F --format -D --delimiter -r --reverse -n --limit --last --color --colour --since --until --tsince --tuntil --end -e --dec -s --seconds -p --power -k --kernel -b --bootid -f --file -x --silent -g --graceful -v --version -h --help"
 		COMPREPLY=($(compgen -W "$opts" -- "$cur"))
 	fi
 } &&

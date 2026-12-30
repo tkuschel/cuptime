@@ -30,7 +30,8 @@ static void print_help(const char *prog)
 	printf("  -F, --format <fmt>       Output format: default, compat, table, list, csv, json\n");
 	printf("  -D, --delimiter <char>   CSV field delimiter (default: ',', supports '\\t')\n");
 	printf("  -r, --reverse            Reverse output order (newest entries first)\n");
-	printf("      --color[=WHEN]       Colorize output: auto (default), always, never\n");
+	printf("  -n, --limit <N>          Show only the last N boot records\n");
+	printf("      --color[=WHEN]       Colorize output: auto (default), always (if WHEN omitted), never\n");
 	printf("      --since <time>       Filter records starting at timestamp/date (e.g. 7d, 2w, 6M, 1y, 2026-12)\n");
 	printf("      --until <time>       Filter records up to timestamp/date\n");
 	printf("      --tsince <time>      Filter records starting at timestamp/date (e.g. -7d, 2026-12-01)\n");
@@ -126,6 +127,8 @@ static bool parse_time_arg(const char *arg, int64_t now, int64_t *out_ts)
 
 	if (errno != ERANGE && endptr > rel && val >= 0) {
 		if (*endptr == '\0' && arg[0] != '-') {
+			if (endptr - rel > 1 && rel[0] == '0')
+				return false;
 			if (endptr - rel != 4) {
 				*out_ts = (int64_t)val;
 				return true;
@@ -168,10 +171,10 @@ static bool parse_time_arg(const char *arg, int64_t now, int64_t *out_ts)
 	int n = sscanf(arg, "%d-%d-%d%c%d:%d:%d", &yr, &mon, &day, &sep, &hr, &min, &sec);
 
 	if (n == 4 || (n >= 5 && sep != ' ' && sep != 'T') ||
-	    (n != 1 && n != 2 && n != 3 && n != 7))
+	    (n != 1 && n != 2 && n != 3 && n != 6 && n != 7))
 		return false;
 
-	if (mon < 1 || mon > 12 || day < 1 || day > 31)
+	if (mon < 1 || mon > 12 || day < 1 || day > 31 || hr < 0 || hr > 23 || min < 0 || min > 59 || sec < 0 || sec > 60)
 		return false;
 
 	struct tm tm_val = {
@@ -218,7 +221,7 @@ static void filter_records(struct boot_record **recs_ptr, size_t *count_ptr,
 		if (until >= 0 && r.btime > until)
 			continue;
 
-		/* Clamp boot interval to [tsince, tuntil] */
+		/* Clamp boot interval to [since, until] */
 		int64_t eff_start = (since >= 0 && r.btime < since) ? since : r.btime;
 		int64_t eff_end = (until >= 0 && end_ts > until) ? until : end_ts;
 		int64_t eff_up = eff_end - eff_start;
@@ -273,15 +276,28 @@ static void filter_records(struct boot_record **recs_ptr, size_t *count_ptr,
 	*count_ptr = out_n;
 }
 
+static void limit_records(struct boot_record *recs, size_t *count_ptr, size_t limit)
+{
+	size_t count = *count_ptr;
+
+	if (limit >= count)
+		return;
+
+	memmove(recs, recs + (count - limit), limit * sizeof(*recs));
+	*count_ptr = limit;
+}
+
 int main(int argc, char **argv)
 {
 	const char *db_path = DEFAULT_DB;
 	int64_t now = (int64_t)time(nullptr);
-	int64_t tsince = -1;
-	int64_t tuntil = -1;
+	int64_t since = -1;
+	int64_t until = -1;
 	enum end_filter end_flt = END_FILTER_ALL;
 	enum color_mode color_opt = COLOR_AUTO;
 	int format_count = 0;
+	size_t limit_n = 0;
+	bool has_limit = false;
 	bool silent_mode = false;
 	bool graceful_mode = false;
 
@@ -300,6 +316,8 @@ int main(int argc, char **argv)
 		{"format",    required_argument, nullptr, 'F'},
 		{"delimiter", required_argument, nullptr, 'D'},
 		{"reverse",   no_argument,       nullptr, 'r'},
+		{"limit",     required_argument, nullptr, 'n'},
+		{"last",      required_argument, nullptr, 'n'},
 		{"color",     optional_argument, nullptr, OPT_COLOR},
 		{"colour",    optional_argument, nullptr, OPT_COLOR},
 		{"since",     required_argument, nullptr, OPT_SINCE},
@@ -322,7 +340,7 @@ int main(int argc, char **argv)
 
 	int opt;
 
-	while ((opt = getopt_long(argc, argv, "CtlrcjF:D:re:spkbf:xgvh", long_opts, nullptr)) != -1) {
+	while ((opt = getopt_long(argc, argv, "CtlcjF:D:rn:e:spkbf:xgvh", long_opts, nullptr)) != -1) {
 		switch (opt) {
 		case 'C':
 			opts.format = FORMAT_COMPAT;
@@ -366,26 +384,41 @@ int main(int argc, char **argv)
 		case 'r':
 			opts.reverse_mode = true;
 			break;
-		case OPT_COLOR:
-			if (!optarg && optind < argc && argv[optind][0] != '-') {
-				if (parse_color_mode(argv[optind], &color_opt)) {
-					optind++;
-					break;
-				}
-			}
-			if (!parse_color_mode(optarg ? optarg : "always", &color_opt)) {
-				fprintf(stderr, "Invalid --color value: %s (expected auto, always, never)\n", optarg);
+		case 'n': {
+			char *endptr = nullptr;
+
+			errno = 0;
+			unsigned long long val = strtoull(optarg, &endptr, 10);
+
+			if (errno == ERANGE || *optarg == '\0' || *endptr != '\0' ||
+				   optarg[0] == '-' || val == 0 || val > SIZE_MAX) {
+				fprintf(stderr, "Invalid limit value: %s (expected positive integer)\n", optarg);
 				return 1;
+			}
+			limit_n = (size_t)val;
+			has_limit = true;
+			break;
+		}
+		case OPT_COLOR:
+			if (optarg) {
+				if (!parse_color_mode(optarg, &color_opt)) {
+					fprintf(stderr, "Invalid --color value: %s (expected auto, always, never)\n", optarg);
+					return 1;
+				}
+			} else if (optind < argc && argv[optind][0] != '-' && parse_color_mode(argv[optind], &color_opt)) {
+				optind++;
+			} else {
+				color_opt = COLOR_ALWAYS;
 			}
 			break;
 		case OPT_SINCE:
-			if (!parse_time_arg(optarg, now, &tsince)) {
+			if (!parse_time_arg(optarg, now, &since)) {
 				fprintf(stderr, "Invalid --since value: %s\n", optarg);
 				return 1;
 			}
 			break;
 		case OPT_UNTIL:
-			if (!parse_time_arg(optarg, now, &tuntil)) {
+			if (!parse_time_arg(optarg, now, &until)) {
 				fprintf(stderr, "Invalid --until value: %s\n", optarg);
 				return 1;
 			}
@@ -453,8 +486,8 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
-	if (tsince >= 0 && tuntil >= 0 && tsince > tuntil) {
-		fprintf(stderr, "--tsince cannot be later than --tuntil\n");
+	if (since >= 0 && until >= 0 && since > until) {
+		fprintf(stderr, "--since cannot be later than --until\n");
 		return 1;
 	}
 
@@ -467,8 +500,10 @@ int main(int argc, char **argv)
 	if (db_sync_and_load(db_path, false, false, opts.kernel_mode, &recs, &count) != 0)
 		return 1;
 
-	if (tsince >= 0 || tuntil >= 0 || end_flt != END_FILTER_ALL)
-		filter_records(&recs, &count, tsince, tuntil, end_flt);
+	if (since >= 0 || until >= 0 || end_flt != END_FILTER_ALL)
+		filter_records(&recs, &count, since, until, end_flt);
+	if (has_limit)
+		limit_records(recs, &count, limit_n);
 
 	opts.color_mode = resolve_color(color_opt, opts.format);
 
