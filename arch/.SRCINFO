@@ -1,6 +1,6 @@
 pkgbase = cuptime
 	pkgdesc = Fast, lightweight C replacement for tuptime, a historical system uptime tracker
-	pkgver = 1.5.1
+	pkgver = 1.6.0
 	pkgrel = 1
 	url = https://github.com/tkuschel/cuptime
 	install = cuptime.install
@@ -8,7 +8,7 @@ pkgbase = cuptime
 	arch = aarch64
 	license = MIT
 	depends = sqlite
-	source = cuptime-1.5.1.tar.gz::https://github.com/tkuschel/cuptime/releases/download/v1.5.1/cuptime-1.5.1.tar.gz
-	sha256sums = f706049f4e785c8e7eca2bd1fff6a43f145ef2ddd45feee05b0cf44b93e464be
+	source = cuptime-1.6.0.tar.gz::https://github.com/tkuschel/cuptime/releases/download/v1.6.0/cuptime-1.6.0.tar.gz
+	sha256sums = d08e9569437ee410981611bd94f04eb6b94775459fc462010c236da2e525be23
 
 pkgname = cuptime
