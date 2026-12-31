@@ -61,6 +61,23 @@ static int digits_i64(int64_t n)
 	return d;
 }
 
+static void find_chrono_bounds(const struct boot_record *recs, size_t count,
+				   const struct boot_record **out_first,
+				   const struct boot_record **out_last)
+{
+	const struct boot_record *first = &recs[0];
+	const struct boot_record *last = &recs[0];
+
+	for (size_t i = 1; i < count; i++) {
+		if (recs[i].startup < first->startup)
+			first = &recs[i];
+		if (recs[i].startup > last->startup)
+			last = &recs[i];
+	}
+	*out_first = first;
+	*out_last = last;
+}
+
 static void fmt_dur_human(int64_t sec, bool compat_pad, bool use_years, char *buf, size_t len)
 {
 	if (sec < 0)
@@ -133,7 +150,7 @@ static void fmt_ts(int64_t ts, const struct display_options *opts, char *buf, si
 	strftime(buf, len, "%Y-%m-%d %H:%M:%S", &tm_info);
 }
 
-static void format_row(const struct boot_record *r, size_t idx, const struct display_options *opts, struct formatted_row *out)
+static void format_row(const struct boot_record *r, int64_t first_startup, const struct display_options *opts, struct formatted_row *out)
 {
 	snprintf(out->no, sizeof(out->no), "%" PRId64, r->startup);
 	fmt_ts(r->btime, opts, out->btime, sizeof(out->btime));
@@ -144,7 +161,7 @@ static void format_row(const struct boot_record *r, size_t idx, const struct dis
 	else
 		fmt_ts(r->offbtime, opts, out->offbtime, sizeof(out->offbtime));
 
-	if (idx == 0)
+	if (r->startup == first_startup)
 		snprintf(out->downtime, sizeof(out->downtime), "-");
 	else
 		fmt_dur(r->downtime, opts, false, out->downtime, sizeof(out->downtime));
@@ -216,7 +233,7 @@ static void print_json_str(const char *str)
 	putchar('"');
 }
 
-static void calc_summary(const struct boot_record *recs, size_t count, struct summary_stats *st)
+static void calc_summary(const struct boot_record *recs, size_t count, int64_t first_startup, struct summary_stats *st)
 {
 	*st = (struct summary_stats){0};
 
@@ -234,14 +251,12 @@ static void calc_summary(const struct boot_record *recs, size_t count, struct su
 			st->max_up = r->uptime;
 			st->max_up_ts = r->btime;
 		}
-		if (i > 0) {
+		if (r->startup != first_startup) {
 			st->total_down += r->downtime;
 			if (r->downtime >= st->max_down) {
-				const struct boot_record *prev = &recs[i - 1];
-
 				st->max_down = r->downtime;
-				st->max_down_ts = (prev->endst == 1 && prev->offbtime > 0)
-					   ? prev->offbtime : r->btime;
+				st->max_down_ts = (r->btime > r->downtime)
+					   ? (r->btime - r->downtime) : r->btime;
 			}
 		}
 	}
@@ -261,18 +276,22 @@ void display_compact(const struct boot_record *recs, size_t count, const struct 
 		return;
 	}
 
+	const struct boot_record *first = nullptr;
+	const struct boot_record *cur = nullptr;
+
+	find_chrono_bounds(recs, count, &first, &cur);
+
 	struct summary_stats st;
 
-	calc_summary(recs, count, &st);
+	calc_summary(recs, count, first->startup, &st);
 
-	const struct boot_record *cur = &recs[count - 1];
 	char b1[64], b2[64], b3[64], b4[64];
 	const char *cb = opts->color_mode ? ANSI_BOLD : "";
 	const char *cr = opts->color_mode ? ANSI_RESET : "";
 	const char *c_ok = opts->color_mode ? ANSI_GREEN : "";
 	const char *c_bad = (opts->color_mode && st.bad_shut > 0) ? ANSI_RED : "";
 
-	fmt_ts(recs[0].btime, opts, b1, sizeof(b1));
+	fmt_ts(first->btime, opts, b1, sizeof(b1));
 	printf("%sStartups:%s  %s%zu%s (%s%" PRId64 " ok%s, %s%" PRId64 " bad%s) since %s\n",
 	       cb, cr, cb, count, cr, c_ok, st.ok_shut, cr, c_bad, st.bad_shut, cr, b1);
 
@@ -315,12 +334,16 @@ void display_compat(const struct boot_record *recs, size_t count, const struct d
 		return;
 	}
 
+	const struct boot_record *first = nullptr;
+	const struct boot_record *cur = nullptr;
+
+	find_chrono_bounds(recs, count, &first, &cur);
+
 	struct summary_stats st;
 
-	calc_summary(recs, count, &st);
+	calc_summary(recs, count, first->startup, &st);
 
-	const struct boot_record *cur = &recs[count - 1];
-	int64_t life = (cur->btime + cur->uptime) - recs[0].btime;
+	int64_t life = (cur->btime + cur->uptime) - first->btime;
 
 	if (life < st.total_up + st.total_down)
 		life = st.total_up + st.total_down;
@@ -332,7 +355,7 @@ void display_compat(const struct boot_record *recs, size_t count, const struct d
 	const char *c_bad = (opts->color_mode && st.bad_shut > 0) ? ANSI_RED : "";
 	char b1[64], b2[64];
 
-	fmt_ts(recs[0].btime, opts, b1, sizeof(b1));
+	fmt_ts(first->btime, opts, b1, sizeof(b1));
 	printf("System startups:      %zu  since  %s\n", count, b1);
 	printf("System shutdowns:     %s%" PRId64 " ok%s  +  %s%" PRId64 " bad%s\n",
 	       c_ok, st.ok_shut, cr, c_bad, st.bad_shut, cr);
@@ -382,7 +405,12 @@ void display_table(const struct boot_record *recs, size_t count, const struct di
 		return;
 	}
 
-	int w_no = digits_i64(recs[count - 1].startup < 0 ? 0 : recs[count - 1].startup);
+	const struct boot_record *first = nullptr;
+	const struct boot_record *last = nullptr;
+
+	find_chrono_bounds(recs, count, &first, &last);
+
+	int w_no = digits_i64(last->startup < 0 ? 0 : last->startup);
 
 	if (w_no < 3)
 		w_no = 3; /* "No." */
@@ -414,7 +442,7 @@ void display_table(const struct boot_record *recs, size_t count, const struct di
 		if (l > w_up)
 			w_up = l;
 
-		if (i > 0) {
+		if (r->startup != first->startup) {
 			l = dur_len(r->downtime, opts);
 			if (l > w_down)
 				w_down = l;
@@ -451,14 +479,13 @@ void display_table(const struct boot_record *recs, size_t count, const struct di
 		size_t idx = opts->reverse_mode ? (count - 1 - i) : i;
 		const struct boot_record *r = &recs[idx];
 
-		format_row(r, idx, opts, &row);
+		format_row(r, first->startup, opts, &row);
 
 		const char *sc = opts->color_mode ? status_color(r->endst) : "";
 
 		printf("%*s  %-*s  %*s  %-*s  %s%-3s%s  %*s",
 			   w_no, row.no, w_btime, row.btime, w_up, row.uptime,
 			   w_off, row.offbtime, sc, row.end, cr, w_down, row.downtime);
-
 
 		if (opts->power_mode)
 			printf("  %*s  %*s", w_rn, row.rntime, w_slp, row.slptime);
@@ -479,6 +506,11 @@ void display_list(const struct boot_record *recs, size_t count, const struct dis
 		printf("No boot records found.\n");
 		return;
 	}
+
+	const struct boot_record *first = nullptr;
+	const struct boot_record *last = nullptr;
+
+	find_chrono_bounds(recs, count, &first, &last);
 
 	const char *cb = opts->color_mode ? ANSI_BOLD : "";
 	const char *cr = opts->color_mode ? ANSI_RESET : "";
@@ -509,7 +541,7 @@ void display_list(const struct boot_record *recs, size_t count, const struct dis
 			       cb, cr, sc, r->endst == 1 ? "OK" : "BAD", cr, b1);
 		}
 
-		if (idx > 0) {
+		if (r->startup != first->startup) {
 			fmt_dur(r->downtime, opts, false, b1, sizeof(b1));
 			printf("%sDowntime:%s  %s\n", cb, cr, b1);
 		}
@@ -527,6 +559,12 @@ void display_list(const struct boot_record *recs, size_t count, const struct dis
 
 void display_csv(const struct boot_record *recs, size_t count, const struct display_options *opts)
 {
+	const struct boot_record *first = nullptr;
+	const struct boot_record *last = nullptr;
+
+	if (count > 0)
+		find_chrono_bounds(recs, count, &first, &last);
+
 	char delim = opts->delimiter;
 	bool has_extra = opts->power_mode || opts->bootid_mode || opts->kernel_mode;
 
@@ -553,7 +591,7 @@ void display_csv(const struct boot_record *recs, size_t count, const struct disp
 		size_t idx = opts->reverse_mode ? (count - 1 - i) : i;
 		const struct boot_record *r = &recs[idx];
 
-		format_row(r, idx, opts, &row);
+		format_row(r, first->startup, opts, &row);
 
 		print_csv_field(row.no, delim, false);
 		print_csv_field(row.btime, delim, false);
@@ -589,12 +627,11 @@ static void print_json_dur(const char *key, int64_t sec, const struct display_op
 	}
 }
 
-static void print_json_summary(const struct boot_record *recs, size_t count,
-			       const struct display_options *opts)
+static void print_json_summary(const struct boot_record *recs, size_t count, int64_t first_startup, const struct display_options *opts)
 {
 	struct summary_stats st;
 
-	calc_summary(recs, count, &st);
+	calc_summary(recs, count, first_startup, &st);
 
 	printf("  \"summary\": {\n");
 	printf("    \"startups\": %zu,\n", count);
@@ -618,9 +655,7 @@ static void print_json_summary(const struct boot_record *recs, size_t count,
 	printf("  },\n");
 }
 
-
-static void print_json_record(const struct boot_record *r, size_t idx,
-			      const struct display_options *opts)
+static void print_json_record(const struct boot_record *r, int64_t first_startup, const struct display_options *opts)
 {
 	char ts_buf[64];
 	const char *end_str = (r->endst == 1) ? "OK" : (r->endst == 0 ? "BAD" : "RUN");
@@ -649,7 +684,7 @@ static void print_json_record(const struct boot_record *r, size_t idx,
 
 	printf("      \"end\": \"%s\",\n", end_str);
 
-	if (idx == 0)
+	if (r->startup == first_startup)
 		printf("      \"downtime\": null%s\n", has_extra ? "," : "");
 	else
 		print_json_dur("downtime", r->downtime, opts, "      ", has_extra);
@@ -674,14 +709,22 @@ static void print_json_record(const struct boot_record *r, size_t idx,
 
 void display_json(const struct boot_record *recs, size_t count, const struct display_options *opts)
 {
+	const struct boot_record *first = nullptr;
+	const struct boot_record *last = nullptr;
+
+	if (count > 0)
+		find_chrono_bounds(recs, count, &first, &last);
+
+	int64_t first_startup = first ? first->startup : 1;
+
 	printf("{\n");
-	print_json_summary(recs, count, opts);
+	print_json_summary(recs, count, first_startup, opts);
 	printf("  \"records\": [");
 	for (size_t i = 0; i < count; i++) {
 		size_t idx = opts->reverse_mode ? (count - 1 - i) : i;
 
 		printf("%s\n", i > 0 ? "," : "");
-		print_json_record(&recs[idx], idx, opts);
+		print_json_record(&recs[idx], first_startup, opts);
 	}
 	printf("%s]\n}\n", count > 0 ? "\n  " : "");
 }

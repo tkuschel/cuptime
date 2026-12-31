@@ -33,6 +33,9 @@ Select output format: \fBdefault\fR, \fBcompat\fR, \fBtable\fR, \fBlist\fR, \fBc
 .BR \-D ", " \-\-delimiter " " \fIchar\fR
 Field delimiter for CSV output (default: \fB,\fR; supports \fB\\t\fR or \fBtab\fR).
 .TP
+.BR \-o ", " \-\-order " " \fIfield\fR
+Sort boot records by \fIfield\fR: \fBstartup\fR (\fBs\fR, default chronological order), \fBuptime\fR (\fBu\fR, longest uptime first), \fBdowntime\fR (\fBd\fR, longest downtime first), or \fBend\fR (\fBe\fR, grouped by shutdown status). Can be combined with \fB\-r\fR to invert the sort direction and \fB\-n\fR to select the top \fIN\fR records.
+.TP
 .BR \-r ", " \-\-reverse
 Reverse output order (newest entries first).
 .TP

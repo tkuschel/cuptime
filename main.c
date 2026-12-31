@@ -29,8 +29,9 @@ static void print_help(const char *prog)
 	printf("  -j, --json               Output summary and boot records as JSON (alias for --format json)\n");
 	printf("  -F, --format <fmt>       Output format: default, compat, table, list, csv, json\n");
 	printf("  -D, --delimiter <char>   CSV field delimiter (default: ',', supports '\\t')\n");
-	printf("  -r, --reverse            Reverse output order (newest entries first)\n");
-	printf("  -n, --limit <N>          Show only the last N boot records\n");
+	printf("  -o, --order <field>      Sort records by: startup (s), uptime (u), downtime (d), end (e)\n");
+	printf("  -r, --reverse            Reverse output order (newest/lowest entries first)\n");
+	printf("  -n, --limit <N>          Show only the last (or top N when sorted) boot records\n");
 	printf("      --color[=WHEN]       Colorize output: auto (default), always (if WHEN omitted), never\n");
 	printf("      --since <time>       Filter records starting at timestamp/date (e.g. 7d, 2w, 6M, 1y, 2026-12)\n");
 	printf("      --until <time>       Filter records up to timestamp/date\n");
@@ -64,6 +65,22 @@ static bool parse_format(const char *arg, enum output_format *out_fmt)
 		*out_fmt = FORMAT_CSV;
 	else if (strcasecmp(arg, "json") == 0)
 		*out_fmt = FORMAT_JSON;
+	else
+		return false;
+
+	return true;
+}
+
+static bool parse_sort_order(const char *arg, enum sort_order *out_order)
+{
+	if (strcasecmp(arg, "s") == 0 || strcasecmp(arg, "startup") == 0)
+		*out_order = ORDER_STARTUP;
+	else if (strcasecmp(arg, "u") == 0 || strcasecmp(arg, "uptime") == 0)
+		*out_order = ORDER_UPTIME;
+	else if (strcasecmp(arg, "d") == 0 || strcasecmp(arg, "downtime") == 0)
+		*out_order = ORDER_DOWNTIME;
+	else if (strcasecmp(arg, "e") == 0 || strcasecmp(arg, "end") == 0)
+		*out_order = ORDER_END;
 	else
 		return false;
 
@@ -276,14 +293,102 @@ static void filter_records(struct boot_record **recs_ptr, size_t *count_ptr,
 	*count_ptr = out_n;
 }
 
-static void limit_records(struct boot_record *recs, size_t *count_ptr, size_t limit)
+static int cmp_startup(const void *a, const void *b)
+{
+	const struct boot_record *ra = a;
+	const struct boot_record *rb = b;
+
+	return (ra->startup > rb->startup) - (ra->startup < rb->startup);
+}
+
+static int cmp_uptime(const void *a, const void *b)
+{
+	const struct boot_record *ra = a;
+	const struct boot_record *rb = b;
+
+	if (ra->uptime != rb->uptime)
+		return (rb->uptime > ra->uptime) - (rb->uptime < ra->uptime);
+
+	return cmp_startup(a, b);
+}
+
+static int cmp_downtime(const void *a, const void *b)
+{
+	const struct boot_record *ra = a;
+	const struct boot_record *rb = b;
+
+	if (ra->downtime != rb->downtime)
+		return (rb->downtime > ra->downtime) - (rb->downtime < ra->downtime);
+
+	return cmp_startup(a, b);
+}
+
+static int end_status_rank(int endst)
+{
+	if (endst == -1)
+		return 0; /* RUN */
+	if (endst == 0)
+		return 1; /* BAD */
+	return 2; /* OK */
+}
+
+static int cmp_end(const void *a, const void *b)
+{
+	const struct boot_record *ra = a;
+	const struct boot_record *rb = b;
+	int rank_a = end_status_rank(ra->endst);
+	int rank_b = end_status_rank(rb->endst);
+
+	if (rank_a != rank_b)
+		return (rank_a > rank_b) - (rank_a < rank_b);
+
+	return cmp_startup(a, b);
+}
+
+static void reverse_records(struct boot_record *recs, size_t count)
+{
+	for (size_t i = 0; i < count / 2; i++) {
+		struct boot_record tmp = recs[i];
+
+		recs[i] = recs[count - 1 - i];
+		recs[count - 1 - i] = tmp;
+	}
+}
+
+static void sort_records(struct boot_record *recs, size_t count, enum sort_order order, bool reverse)
+{
+	if (count < 2)
+		return;
+
+	switch (order) {
+	case ORDER_UPTIME:
+		qsort(recs, count, sizeof(*recs), cmp_uptime);
+		break;
+	case ORDER_DOWNTIME:
+		qsort(recs, count, sizeof(*recs), cmp_downtime);
+		break;
+	case ORDER_END:
+		qsort(recs, count, sizeof(*recs), cmp_end);
+		break;
+	case ORDER_STARTUP:
+	default:
+		qsort(recs, count, sizeof(*recs), cmp_startup);
+		break;
+	}
+
+	if (reverse)
+		reverse_records(recs, count);
+}
+
+static void limit_records(struct boot_record *recs, size_t *count_ptr, size_t limit, bool from_front)
 {
 	size_t count = *count_ptr;
 
 	if (limit >= count)
 		return;
 
-	memmove(recs, recs + (count - limit), limit * sizeof(*recs));
+	if (!from_front)
+		memmove(recs, recs + (count - limit), limit * sizeof(*recs));
 	*count_ptr = limit;
 }
 
@@ -295,6 +400,7 @@ int main(int argc, char **argv)
 	int64_t until = -1;
 	enum end_filter end_flt = END_FILTER_ALL;
 	enum color_mode color_opt = COLOR_AUTO;
+	enum sort_order order = ORDER_STARTUP;
 	int format_count = 0;
 	size_t limit_n = 0;
 	bool has_limit = false;
@@ -315,6 +421,7 @@ int main(int argc, char **argv)
 		{"json",      no_argument,       nullptr, 'j'},
 		{"format",    required_argument, nullptr, 'F'},
 		{"delimiter", required_argument, nullptr, 'D'},
+		{"order",     required_argument, nullptr, 'o'},
 		{"reverse",   no_argument,       nullptr, 'r'},
 		{"limit",     required_argument, nullptr, 'n'},
 		{"last",      required_argument, nullptr, 'n'},
@@ -340,7 +447,7 @@ int main(int argc, char **argv)
 
 	int opt, version_count = 0;
 
-	while ((opt = getopt_long(argc, argv, "CtlcjF:D:rn:e:spkbf:xgvh", long_opts, nullptr)) != -1) {
+	while ((opt = getopt_long(argc, argv, "CtlcjF:D:o:rn:e:spkbf:xgvh", long_opts, nullptr)) != -1) {
 		switch (opt) {
 		case 'C':
 			opts.format = FORMAT_COMPAT;
@@ -377,6 +484,13 @@ int main(int argc, char **argv)
 				opts.delimiter = optarg[0];
 			} else {
 				fprintf(stderr, "Invalid delimiter: %s (expected a single character or '\\t')\n",
+					optarg);
+				return 1;
+			}
+			break;
+		case 'o':
+			if (!parse_sort_order(optarg, &order)) {
+				fprintf(stderr, "Invalid order: %s (expected startup/s, uptime/u, downtime/d, end/e)\n",
 					optarg);
 				return 1;
 			}
@@ -510,8 +624,15 @@ int main(int argc, char **argv)
 
 	if (since >= 0 || until >= 0 || end_flt != END_FILTER_ALL)
 		filter_records(&recs, &count, since, until, end_flt);
-	if (has_limit)
-		limit_records(recs, &count, limit_n);
+
+	if (order != ORDER_STARTUP) {
+		sort_records(recs, count, order, opts.reverse_mode);
+		opts.reverse_mode = false;
+		if (has_limit)
+			limit_records(recs, &count, limit_n, true);
+	} else if (has_limit) {
+		limit_records(recs, &count, limit_n, false);
+	}
 
 	opts.color_mode = resolve_color(color_opt, opts.format);
 

@@ -45,6 +45,13 @@ enum color_mode {
 	COLOR_NEVER,
 };
 
+enum sort_order {
+	ORDER_STARTUP = 0,
+	ORDER_UPTIME,
+	ORDER_DOWNTIME,
+	ORDER_END,
+};
+
 struct boot_record {
 	int64_t startup;
 	int64_t btime;

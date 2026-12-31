@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 name: Build & Test
 
 on:
@@ -46,7 +47,7 @@ jobs:
 
       - name: Run Linux kernel checkpatch (warnings as errors)
         run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends codespell
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends codespell shellcheck
           make check CHECKPATCH=/tmp/checkpatch/checkpatch.pl
 
   build-ubuntu:
@@ -62,11 +63,14 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libsqlite3-dev jq
+          sudo apt-get install -y libsqlite3-dev sqlite3 jq
 
       - name: Compile with ${{ matrix.compiler }} (C23 strict warnings)
         run: |
           make CC=${{ matrix.compiler }} BUILD_INFO="ci-test" CFLAGS="-O2 -Wall -Wextra -Werror -pedantic -std=c23"
+
+      - name: Run integration test suite
+        run: make test
 
       - name: Test database initialization & CLI flags
         run: |

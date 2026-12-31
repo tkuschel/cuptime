@@ -17,6 +17,10 @@ _cuptime()
 			COMPREPLY=($(compgen -W ", ; tab" -- "$cur"))
 			return
 			;;
+		-o|--order)
+			COMPREPLY=($(compgen -W "s startup u uptime d downtime e end" -- "${cur}"))
+			return 0
+			;;
 		-n|--limit|--last)
 			COMPREPLY=($(compgen -W "5 10 20 50 100" -- "$cur"))
 			return
@@ -51,7 +55,7 @@ _cuptime()
 	fi
 
 	if [[ "$cur" == -* ]]; then
-		local opts="-C --compat -t --table -l --list -c --csv -j --json -F --format -D --delimiter -r --reverse -n --limit --color --since --until --end -e --dec -s --seconds -p --power -k --kernel -b --bootid -f --file -x --silent -g --graceful -v --version -h --help"
+		local opts="-C --compat -t --table -l --list -c --csv -j --json -F --format -D --delimiter -o --order -r --reverse -n --limit --color --since --until --end -e --dec -s --seconds -p --power -k --kernel -b --bootid -f --file -x --silent -g --graceful -v --version -h --help"
 		COMPREPLY=($(compgen -W "$opts" -- "$cur"))
 	fi
 } &&

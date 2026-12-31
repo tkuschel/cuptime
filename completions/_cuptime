@@ -12,6 +12,7 @@ _cuptime() {
 		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-j,--json}'[Output summary and boot records as JSON]' \
 		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-F+,--format=}'[Select output format]:format:(default compat table list csv json)' \
 		{-D+,--delimiter=}'[CSV field delimiter]:delimiter:("," ";" "\\t" tab)' \
+		'(-o --order)'{-o,--order}'[Sort records by field]:field:(s startup u uptime d downtime e end)' \
 		{-r,--reverse}'[Reverse output order (newest entries first)]' \
 		{-n+,--limit=}'[Show only the last N boot records]:count:(5 10 20 50 100)' \
 		'--color[Colorize output]::when:(auto always never)' \

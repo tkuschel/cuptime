@@ -117,6 +117,7 @@ cuptime -t --end bad
 | `-j` | `--json` | Output summary and boot records as JSON (alias for `--format json`) |
 | `-F <fmt>` | `--format <fmt>` | Output format: `default`, `compat`, `table`, `list`, `csv`, `json` |
 | `-D <char>` | `--delimiter <char>` | CSV field delimiter (default: `,`, supports `\t`) |
+| `-o` | `--order <field>` | Sort boot records by `startup` (`s`, default), `uptime` (`u`), `downtime` (`d`), or `end` (`e`) |
 | `-r` | `--reverse` | Reverse output order (newest entries first) |
 | `-n <N>` | `--limit <N>` | Show only the last `N` boot records (alias: `--last`) |
 | | `--color[=WHEN]` | Colorize terminal output: `auto` (default), `always`, or `never` (alias: `--colour`; respects `NO_COLOR`) |
