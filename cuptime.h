@@ -8,6 +8,12 @@
 
 static constexpr char CUPTIME_VERSION[] = "1.6.0";
 
+#ifdef CUPTIME_BUILD_INFO
+static constexpr char CUPTIME_BUILD[] = CUPTIME_BUILD_INFO;
+#else
+static constexpr char CUPTIME_BUILD[] = "";
+#endif
+
 static constexpr char DEFAULT_DB[] = "/var/lib/cuptime/cuptime.db";
 static constexpr char BOOT_ID_PATH[] = "/proc/sys/kernel/random/boot_id";
 static constexpr char PROC_STAT_PATH[] = "/proc/stat";

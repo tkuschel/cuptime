@@ -19,6 +19,11 @@ LDLIBS   = -lsqlite3
 
 override CFLAGS += -std=c23 -Wall -Wextra -pedantic
 
+BUILD_INFO ?=
+ifneq ($(BUILD_INFO),)
+override CFLAGS += -DCUPTIME_BUILD_INFO=\"$(BUILD_INFO)\"
+endif
+
 CHECKPATCH_FLAGS = --no-tree -f $(if $(CODESPELL_DICT),--codespell --codespellfile $(CODESPELL_DICT))
 # CHECKPATCH_IGNORE_C = SPLIT_STRING
 # CHECKPATCH_IGNORE_H = FILE_PATH_CHANGES

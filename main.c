@@ -338,7 +338,7 @@ int main(int argc, char **argv)
 		{nullptr,     0,                 nullptr, 0}
 	};
 
-	int opt;
+	int opt, version_count = 0;
 
 	while ((opt = getopt_long(argc, argv, "CtlcjF:D:rn:e:spkbf:xgvh", long_opts, nullptr)) != -1) {
 		switch (opt) {
@@ -466,8 +466,8 @@ int main(int argc, char **argv)
 			graceful_mode = true;
 			break;
 		case 'v':
-			printf("cuptime version %s\n", CUPTIME_VERSION);
-			return 0;
+			version_count++;
+			break;
 		case 'h':
 			print_help(argv[0]);
 			return 0;
@@ -493,6 +493,14 @@ int main(int argc, char **argv)
 
 	if (silent_mode || graceful_mode)
 		return db_sync_and_load(db_path, true, graceful_mode, true, nullptr, nullptr) != 0;
+
+	if (version_count > 0) {
+		if (version_count > 1 && CUPTIME_BUILD[0] != '\0' && strcmp(CUPTIME_VERSION, CUPTIME_BUILD) != 0)
+			printf("cuptime version %s (%s)\n", CUPTIME_VERSION, CUPTIME_BUILD);
+		else
+			printf("cuptime version %s\n", CUPTIME_VERSION);
+		return 0;
+	}
 
 	struct boot_record *recs = nullptr;
 	size_t count = 0;

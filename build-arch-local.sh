@@ -1,27 +1,39 @@
 #!/bin/bash
 set -euo pipefail
 
-VERSION=$(grep -E '^pkgver=' arch/PKGBUILD | cut -d= -f2)
-ORIG_PKGREL=$(grep -E '^pkgrel=' arch/PKGBUILD | cut -d= -f2)
+ORIG_PKGVER=$(grep -E '^pkgver=' arch/PKGBUILD | cut -d= -f2)
 
-# Git-Suffix für lokale Dev-Builds erzeugen (z. B. 1.git.3.g103e602 oder 1.git.3.g103e602.dirty)
-GIT_DESC=$(git describe --tags --long --dirty 2>/dev/null || true)
-if [[ "$GIT_DESC" =~ ^v[^-]+-([0-9]+)-g([0-9a-f]+)(-dirty)?$ ]]; then
-	COMMITS="${BASH_REMATCH[1]}"
-	HASH="${BASH_REMATCH[2]}"
-	DIRTY="${BASH_REMATCH[3]:+.dirty}"
-	if [[ "$COMMITS" -gt 0 || -n "$DIRTY" ]]; then
-		DEV_PKGREL="${ORIG_PKGREL}.git.${COMMITS}.g${HASH}${DIRTY}"
+# Generate Git version:
+# - Clean at tag:   1.6.0
+# - Clean past tag: 1.6.0.r3.g94566b5
+# - Uncommitted:    1.6.0.r3.g94566b5.dirty.202612311205
+GIT_DESC=$(git describe --tags --long --dirty --match 'v*' 2>/dev/null || true)
+if [[ "$GIT_DESC" =~ ^v([^-]+)-([0-9]+)-g([0-9a-f]+)(-dirty)?$ ]]; then
+	BASE_VER="${BASH_REMATCH[1]}"
+	COMMITS="${BASH_REMATCH[2]}"
+	HASH="${BASH_REMATCH[3]}"
+	IS_DIRTY="${BASH_REMATCH[4]}"
+
+	# Also mark as dirty if there are untracked files
+	if [[ -z "$IS_DIRTY" && -n "$(git status --porcelain 2>/dev/null)" ]]; then
+		IS_DIRTY="-dirty"
+	fi
+
+	if [[ "$COMMITS" -eq 0 && -z "$IS_DIRTY" ]]; then
+		DEV_PKGVER="${BASE_VER}"
 	else
-		DEV_PKGREL="${ORIG_PKGREL}"
+		DEV_PKGVER="${BASE_VER}.r${COMMITS}.g${HASH}"
+		if [[ -n "$IS_DIRTY" ]]; then
+			DEV_PKGVER="${DEV_PKGVER}.dirty.$(date +%Y%m%d%H%M)"
+		fi
 	fi
 else
-	DEV_PKGREL="${ORIG_PKGREL}.git"
+	DEV_PKGVER="${ORIG_PKGVER}.r$(git rev-list --count HEAD 2>/dev/null || echo 0).g$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 fi
 
-# Beim Beenden (auch bei Fehlern) arch/PKGBUILD wieder in den ursprünglichen Zustand zurücksetzen
+# Restore arch/PKGBUILD to its original state on exit (even on errors)
 cleanup() {
-	sed -i -E "s/^pkgrel=.*/pkgrel=${ORIG_PKGREL}/" arch/PKGBUILD
+	sed -i -E "s/^pkgver=.*/pkgver=${ORIG_PKGVER}/" arch/PKGBUILD
 }
 trap cleanup EXIT
 
@@ -38,10 +50,10 @@ tar --exclude='./arch/src' \
     --exclude='./.gitea' \
     --exclude='./.github' \
     --exclude='./.vscode' \
-    --transform "s,^\.,cuptime-${VERSION}," \
-    -czf "arch/cuptime-${VERSION}.tar.gz" .
+    --transform "s,^\.,cuptime-${DEV_PKGVER}," \
+    -czf "arch/cuptime-${DEV_PKGVER}.tar.gz" .
 
-sed -i -E "s/^pkgrel=.*/pkgrel=${DEV_PKGREL}/" arch/PKGBUILD
+sed -i -E "s/^pkgver=.*/pkgver=${DEV_PKGVER}/" arch/PKGBUILD
 
 (
 	cd arch
