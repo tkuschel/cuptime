@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-static constexpr char CUPTIME_VERSION[] = "1.6.0";
+static constexpr char CUPTIME_VERSION[] = "1.7.0";
 
 #ifdef CUPTIME_BUILD_INFO
 static constexpr char CUPTIME_BUILD[] = CUPTIME_BUILD_INFO;
