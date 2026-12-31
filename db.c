@@ -243,6 +243,11 @@ static int perform_write_sync(sqlite3 *db, bool graceful, const struct live_stat
 		int64_t downtime = 0;
 
 		if (has_last) {
+			if (sqlite3_exec(db, "UPDATE tuptime SET downtime = 0 WHERE downtime IS NULL;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+				sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+				return -1;
+			}
+
 			if (last_offbtime <= 0 && last_btime > 0)
 				last_offbtime = last_btime + last_uptime;
 
@@ -299,8 +304,8 @@ static int perform_write_sync(sqlite3 *db, bool graceful, const struct live_stat
 static int load_records(sqlite3 *db, bool kernel_mode, struct boot_record **out_recs, size_t *out_count, size_t *out_cap)
 {
 	const char *sel_sql = kernel_mode
-		? "SELECT rowid,bootid,btime,uptime,rntime,slptime,offbtime,endst,downtime,kernel FROM tuptime ORDER BY rowid ASC;"
-		: "SELECT rowid,bootid,btime,uptime,rntime,slptime,offbtime,endst,downtime FROM tuptime ORDER BY rowid ASC;";
+		? "SELECT rowid,bootid,btime,uptime,rntime,slptime,offbtime,endst,COALESCE(downtime,0),kernel FROM tuptime ORDER BY rowid ASC;"
+		: "SELECT rowid,bootid,btime,uptime,rntime,slptime,offbtime,endst,COALESCE(downtime,0) FROM tuptime ORDER BY rowid ASC;";
 
 	sqlite3_stmt *cnt_stmt = nullptr;
 	size_t cap = INITIAL_CAP;
