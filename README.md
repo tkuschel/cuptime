@@ -1,5 +1,9 @@
 # cuptime
 
+[![Build & Test](https://github.com/tkuschel/cuptime/actions/workflows/build-and-test.yml/badge.svg?branch=master)](https://github.com/tkuschel/cuptime/actions/workflows/build-and-test.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/tkuschel/cuptime)](https://github.com/tkuschel/cuptime/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A fast, lightweight, zero-dependency* C replacement for [tuptime](https://github.com/rfmoz/tuptime) that tracks historical and statistical system uptime, shutdowns, and downtime on Linux.
 
 *\*Only links against standard `libc` and `libsqlite3`.*
