@@ -173,7 +173,7 @@ sudo apt install ../cuptime_*.deb
 ### Arch Linux (`PKGBUILD`)
 An Arch Linux `PKGBUILD` along with `sysusers.d` and `tmpfiles.d` configurations is included in `arch/`:
 ```bash
-./make_tar_gz.sh
+./build-arch-local.sh
 ```
 This builds the package, creates the `cuptime` system user, sets up `/var/lib/cuptime`, and installs the `systemd` service and timer.
 
