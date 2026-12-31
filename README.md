@@ -12,25 +12,22 @@ A fast, lightweight, zero-dependency* C replacement for [tuptime](https://github
 
 ## Performance Benchmark
 
-Because `cuptime` is written in pure C and reads kernel clocks (`CLOCK_BOOTTIME`, `CLOCK_MONOTONIC`, `/proc/stat`) alongside SQLite memory-mapped I/O directly without starting a Python interpreter, it executes **over 55x faster** and uses **80% less memory** than the Python original.
+Written in pure C23 without a Python interpreter overhead, `cuptime` executes **up to 53x faster** and uses **80% less memory** than `tuptime` (measured with [`hyperfine`](https://github.com/sharkdp/hyperfine) on Arch Linux, AMD Ryzen AI 9 HX 370, 611 boot records):
 
-Measured with [`hyperfine`](https://github.com/sharkdp/hyperfine) on a database with 540+ boot records:
-
-### Warm Cache (Interactive Terminal Usage, `--warmup 20`)
-
-| Metric | `tuptime` (Python 5.2.6) | `cuptime` (C23) | Improvement |
+| Benchmark Scenario | `tuptime` (Python) | `cuptime` (C23) | Improvement |
 | :--- | :---: | :---: | :---: |
-| **Mean Wall Time** | `63.5 ms ± 6.3 ms` | **`1.1 ms ± 0.2 ms`** | **55.6x faster (-98.2%)** |
-| **Min / Max Time** | `54.5 ms` … `84.6 ms` | **`0.8 ms` … `2.2 ms`** | Consistently sub-2ms |
-| **Peak Memory (RSS)** | `21.2 MiB ± 0.2 MiB` | **`4.1 MiB ± 0.2 MiB`** | **5.1x less (-80.5%)** |
+| **Warm Cache — Summary** (`tuptime` vs. `cuptime -C`) | `56.4 ms` / `20.3 MiB` | **`1.1 ms` / `4.1 MiB`** | **53.0x faster** (`-80%` RAM) |
+| **Warm Cache — Table** (`tuptime -t` vs. `cuptime -t`) | `54.0 ms` / `20.3 MiB` | **`1.2 ms` / `3.9 MiB`** | **44.3x faster** (`-81%` RAM) |
+| **Cold Cache — Summary** (`drop_caches`, `-C`) | `111.4 ms` / `19.8 MiB` | **`8.9 ms` / `4.0 MiB`** | **12.6x faster** (`-80%` RAM) |
 
-### Cold Cache (System Boot / Uncached I/O, `drop_caches`)
+<details>
+<summary>Detailed <code>hyperfine</code> statistics (mean ± σ, min … max)</summary>
 
-| Metric | `tuptime` (Python 5.2.6) | `cuptime` (C23) | Improvement |
-| :--- | :---: | :---: | :---: |
-| **Mean Wall Time** | `136.5 ms ± 10.0 ms` | **`9.5 ms ± 0.8 ms`** | **14.3x faster (-93.0%)** |
-| **Min / Max Time** | `122.2 ms` … `150.6 ms` | **`9.0 ms` … `11.9 ms`** | Sub-12ms cold boot |
-| **Peak Memory (RSS)** | `20.9 MiB ± 0.3 MiB` | **`4.1 MiB ± 0.1 MiB`** | **5.1x less (-80.2%)** |
+* **Warm Cache (`tuptime` vs. `cuptime -C`):** `56.4 ms ± 6.5 ms` (`47.2` … `68.3 ms`) vs. **`1.1 ms ± 0.2 ms`** (`0.8` … `3.0 ms`)
+* **Warm Cache (`tuptime -t` vs. `cuptime -t`):** `54.0 ms ± 10.2 ms` (`37.9` … `75.8 ms`) vs. **`1.2 ms ± 0.2 ms`** (`0.8` … `2.7 ms`)
+* **Cold Cache (`tuptime` vs. `cuptime -C`):** `111.4 ms ± 12.4 ms` (`101.3` … `150.1 ms`) vs. **`8.9 ms ± 0.2 ms`** (`8.5` … `9.4 ms`)
+
+</details>
 
 ---
 
