@@ -1,5 +1,8 @@
 #compdef cuptime
 
+# Note: Compatibility aliases (--last, --colour, --tsince, --tuntil) are
+# intentionally omitted from completion suggestions to avoid cluttering menus.
+
 _cuptime() {
 	_arguments -s -S \
 		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-C,--compat}'[Output summary in 1:1 tuptime-compatible format]' \
@@ -10,10 +13,10 @@ _cuptime() {
 		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-F+,--format=}'[Select output format]:format:(default compat table list csv json)' \
 		{-D+,--delimiter=}'[CSV field delimiter]:delimiter:("," ";" "\\t" tab)' \
 		{-r,--reverse}'[Reverse output order (newest entries first)]' \
-		{-n+,--limit=,--last=}'[Show only the last N boot records]:count:(5 10 20 50 100)' \
-		{--color=-,--colour=-}'[Colorize output]:when:(auto always never)' \
-		'(--since --tsince)'{--since=,--tsince=}'[Filter records starting at timestamp/date]:time:(1h 24h 7d 2w 1M 6M 1y)' \
-		'(--until --tuntil)'{--until=,--tuntil=}'[Filter records up to timestamp/date]:time:(1h 24h 7d 2w 1M 6M 1y)' \
+		{-n+,--limit=}'[Show only the last N boot records]:count:(5 10 20 50 100)' \
+		'--color[Colorize output]::when:(auto always never)' \
+		'--since=[Filter records starting at timestamp/date]:time:(1h 24h 7d 2w 1M 6M 1y)' \
+		'--until=[Filter records up to timestamp/date]:time:(1h 24h 7d 2w 1M 6M 1y)' \
 		'--end=[Filter by shutdown status]:status:(ok bad run)' \
 		{-e+,--dec=}'[Decimal places for percentages (0-12)]:decimals:(0 1 2 3 4 6 12)' \
 		{-s,--seconds}'[Display durations and timestamps as raw seconds]' \

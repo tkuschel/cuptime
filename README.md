@@ -190,6 +190,10 @@ sudo make PREFIX=/usr install
 
 `make install` also installs shell completions for **Bash**, **Zsh**, and **Fish**.
 
+> **Note for Zsh / Oh My Zsh users:** If tab completion does not trigger immediately after installation, clear your Zsh completion cache once and reload the shell:
+> ```bash
+> find ~ ~/.cache/oh-my-zsh -maxdepth 1 -name '*zcompdump*' -delete 2>/dev/null; exec zsh
+> ```
 
 Create the dedicated `cuptime` system user, prepare `/var/lib/cuptime`, and enable the `systemd` units:
 ```bash

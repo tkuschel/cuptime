@@ -1,4 +1,8 @@
 # bash completion for cuptime(1)
+#
+# Note: Compatibility aliases (--last, --colour, --tsince, --tuntil) are
+# intentionally omitted from flag suggestions to avoid cluttering menus.
+
 _cuptime()
 {
 	local cur prev words cword
@@ -21,12 +25,12 @@ _cuptime()
 			COMPREPLY=($(compgen -W "auto always never" -- "$cur"))
 			return
 			;;
-		--end)
-			COMPREPLY=($(compgen -W "ok bad run" -- "$cur"))
-			return
-			;;
 		--since|--until|--tsince|--tuntil)
 			COMPREPLY=($(compgen -W "1h 24h 7d 2w 1M 6M 1y" -- "$cur"))
+			return
+			;;
+		--end)
+			COMPREPLY=($(compgen -W "ok bad run" -- "$cur"))
 			return
 			;;
 		-e|--dec)
@@ -47,7 +51,7 @@ _cuptime()
 	fi
 
 	if [[ "$cur" == -* ]]; then
-		local opts="-C --compat -t --table -l --list -c --csv -j --json -F --format -D --delimiter -r --reverse -n --limit --last --color --colour --since --until --tsince --tuntil --end -e --dec -s --seconds -p --power -k --kernel -b --bootid -f --file -x --silent -g --graceful -v --version -h --help"
+		local opts="-C --compat -t --table -l --list -c --csv -j --json -F --format -D --delimiter -r --reverse -n --limit --color --since --until --end -e --dec -s --seconds -p --power -k --kernel -b --bootid -f --file -x --silent -g --graceful -v --version -h --help"
 		COMPREPLY=($(compgen -W "$opts" -- "$cur"))
 	fi
 } &&
