@@ -10,12 +10,12 @@ for arg in "$@"; do
 			DRY_RUN=true
 			;;
 		-h|--help)
-			echo "Usage: $0 [--dry-run] <version>   (e.g. $0 1.3.3)"
+			echo "Usage: $0 [--dry-run] <version>   (e.g. $0 1.6.1)"
 			exit 0
 			;;
 		-*)
 			echo "Error: Unknown option '$arg'"
-			echo "Usage: $0 [--dry-run] <version>   (e.g. $0 1.3.3)"
+			echo "Usage: $0 [--dry-run] <version>   (e.g. $0 1.6.1)"
 			exit 1
 			;;
 		*)
@@ -29,7 +29,7 @@ for arg in "$@"; do
 done
 
 if [[ -z "$VERSION" ]]; then
-	echo "Usage: $0 [--dry-run] <version>   (e.g. $0 1.3.3)"
+	echo "Usage: $0 [--dry-run] <version>   (e.g. $0 1.6.1)"
 	exit 1
 fi
 
@@ -67,7 +67,7 @@ if [[ "$DRY_RUN" == false ]]; then
 		fi
 	fi
 
-	# 1. Ensure we are on master and working tree is clean
+	# 1. Ensure we are on master, working tree is clean, and tag does not exist yet
 	if [[ "$CURRENT_BRANCH" != "master" ]]; then
 		echo "Error: Releases must be run from 'master' (currently on '${CURRENT_BRANCH}')."
 		exit 1
@@ -75,6 +75,11 @@ if [[ "$DRY_RUN" == false ]]; then
 
 	if [[ -n "$(git status --porcelain)" ]]; then
 		echo "Error: Working tree is not clean. Commit or stash your changes first."
+		exit 1
+	fi
+
+	if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+		echo "Error: Tag '${TAG}' already exists. Please choose a new version."
 		exit 1
 	fi
 fi
@@ -151,19 +156,21 @@ else
 	git tag -a "${TAG}" -m "Release ${TAG}"
 fi
 
-# 6. Push master first, create GitHub Release (so it exists before tag workflow triggers), then push tags
+# 6. Push master and tag, create GitHub Release, then clean up temporary tarball
 if [[ "$DRY_RUN" == true ]]; then
 	echo "[dry-run] Would run: git push origin master"
+	echo "[dry-run] Would run: git push origin \"${TAG}\""
 	echo "[dry-run] Would run: gh release create \"${TAG}\" \"arch/cuptime-${VERSION}.tar.gz\" --target master --title \"Release ${TAG}\" --generate-notes"
-	echo "[dry-run] Would run: git push origin --tags"
 	echo "==> Dry-run completed successfully. Nothing was changed."
 else
-	echo "==> Pushing master to GitHub and creating release ${TAG}..."
+	echo "==> Pushing master and tag ${TAG} to GitHub..."
 	git push origin master
 	git push origin "${TAG}"
 
 	gh release create "${TAG}" "arch/cuptime-${VERSION}.tar.gz" \
 		--title "Release ${TAG}" \
 		--generate-notes
+
+	rm -f "arch/cuptime-${VERSION}.tar.gz"
 	echo "Release ${TAG} uploaded to GitHub!"
 fi
