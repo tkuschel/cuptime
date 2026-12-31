@@ -3,10 +3,16 @@ name: Build & Test
 
 on:
   push:
-    branches: [ master ]
-    tags: [ 'v*' ]
+    branches:
+      - master
+      - 'feat/**'
+      - 'fix/**'
+      - 'issue/**'
+    tags:
+      - 'v*'
   pull_request:
-    branches: [ master ]
+    branches:
+      - master
   workflow_dispatch:
 
 concurrency:
