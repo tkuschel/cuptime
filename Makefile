@@ -10,8 +10,9 @@ CC             ?= cc
 STRIP          ?= strip
 CHECKPATCH     ?= /usr/src/linux/scripts/checkpatch.pl
 CODESPELL_DICT ?= $(firstword $(wildcard \
-	/usr/share/codespell/dictionary.txt \
-	/usr/lib/python3.*/site-packages/codespell_lib/data/dictionary.txt))
+	/usr/lib/python3.*/site-packages/codespell_lib/data/dictionary.txt \
+	/usr/lib/python3/dist-packages/codespell_lib/data/dictionary.txt \
+	/usr/share/codespell/dictionary.txt))
 
 CFLAGS  ?= -Os -flto -ffunction-sections -fdata-sections -fno-unwind-tables -fno-asynchronous-unwind-tables
 LDFLAGS ?= -flto -Wl,--gc-sections -Wl,--as-needed
