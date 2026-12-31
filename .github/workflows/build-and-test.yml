@@ -66,7 +66,7 @@ jobs:
 
       - name: Compile with ${{ matrix.compiler }} (C23 strict warnings)
         run: |
-          make CC=${{ matrix.compiler }} CFLAGS="-O2 -Wall -Wextra -Werror -pedantic -std=c23"
+          make CC=${{ matrix.compiler }} BUILD_INFO="ci-test" CFLAGS="-O2 -Wall -Wextra -Werror -pedantic -std=c23"
 
       - name: Test database initialization & CLI flags
         run: |
@@ -81,6 +81,7 @@ jobs:
           con.commit()
           '
           ./cuptime -v
+          ./cuptime -vv | grep -F "(ci-test)"
           ./cuptime -h
           ./cuptime -x -f /tmp/test_cuptime.db
           ./cuptime -f /tmp/test_cuptime.db
