@@ -1,4 +1,4 @@
-.TH CUPTIME 1 "December 2026" "cuptime 1.6.0" "User Commands"
+.TH CUPTIME 1 "January 2027" "cuptime 1.6.0" "User Commands"
 .SH NAME
 cuptime \- fast, lightweight C (C23) historical system uptime tracker
 .SH SYNOPSIS
@@ -27,8 +27,11 @@ Output all boot records as CSV (alias for \fB\-\-format csv\fR).
 .BR \-j ", " \-\-json
 Output summary statistics and boot records as JSON (alias for \fB\-\-format json\fR).
 .TP
+.BR \-1 ", " \-\-oneline
+Output a compact single-line summary (alias for \fB\-\-format oneline\fR).
+.TP
 .BR \-F ", " \-\-format " " \fIfmt\fR
-Select output format: \fBdefault\fR, \fBcompat\fR, \fBtable\fR, \fBlist\fR, \fBcsv\fR, or \fBjson\fR.
+Select output format: \fBdefault\fR, \fBcompat\fR, \fBtable\fR, \fBlist\fR, \fBcsv\fR, \fBjson\fR, or \fBoneline\fR.
 .TP
 .BR \-D ", " \-\-delimiter " " \fIchar\fR
 Field delimiter for CSV output (default: \fB,\fR; supports \fB\\t\fR or \fBtab\fR).
@@ -55,7 +58,7 @@ Filter boot records up to Unix timestamp, ISO date, or relative offset. Also acc
 Filter boot records by shutdown status: \fBok\fR, \fBbad\fR, or \fBrun\fR.
 .TP
 .BR \-e ", " \-\-dec " " \fIN\fR
-Set decimal precision for percentage values (0 to 12, default: 2).
+Set decimal precision for percentage values (0 to 12, default: 3, or 2 in compat mode).
 .TP
 .BR \-s ", " \-\-seconds
 Display all durations and timestamps as raw Unix seconds.
@@ -84,6 +87,25 @@ Show version information and exit.
 .TP
 .BR \-h ", " \-\-help
 Show help message and exit.
+.SH EXAMPLES
+.TP
+.B cuptime
+Display the default compact uptime summary.
+.TP
+.B cuptime -1
+Display a compact single-line summary (useful for shell prompts or status bars).
+.TP
+.B cuptime -t -p -n 10
+Show the last 10 boot records in a table including active running and sleeping durations.
+.TP
+.B cuptime -t -o u -n 5
+Show the top 5 longest uptimes in descending order.
+.TP
+.B cuptime -t --since 7d --end bad
+List all unclean shutdowns from the last 7 days.
+.TP
+.B cuptime -j | jq .
+Export summary statistics and boot records as JSON.
 .SH EXIT STATUS
 .TP
 .B 0

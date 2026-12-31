@@ -5,12 +5,13 @@
 
 _cuptime() {
 	_arguments -s -S \
-		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-C,--compat}'[Output summary in 1:1 tuptime-compatible format]' \
-		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-t,--table}'[Print all boot records as a formatted table]' \
-		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-l,--list}'[Print all boot records as a chronological list]' \
-		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-c,--csv}'[Output all boot records as CSV]' \
-		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-j,--json}'[Output summary and boot records as JSON]' \
-		'(-C --compat -t --table -l --list -c --csv -j --json -F --format)'{-F+,--format=}'[Select output format]:format:(default compat table list csv json)' \
+		'(-C --compat -t --table -l --list -c --csv -j --json -1 --oneline -F --format)'{-C,--compat}'[Output summary in 1:1 tuptime-compatible format]' \
+		'(-C --compat -t --table -l --list -c --csv -j --json -1 --oneline -F --format)'{-t,--table}'[Print all boot records as a formatted table]' \
+		'(-C --compat -t --table -l --list -c --csv -j --json -1 --oneline -F --format)'{-l,--list}'[Print all boot records as a chronological list]' \
+		'(-C --compat -t --table -l --list -c --csv -j --json -1 --oneline -F --format)'{-c,--csv}'[Output all boot records as CSV]' \
+		'(-C --compat -t --table -l --list -c --csv -j --json -1 --oneline -F --format)'{-j,--json}'[Output summary and boot records as JSON]' \
+		'(-C --compat -t --table -l --list -c --csv -j --json -1 --oneline -F --format)'{-1,--oneline}'[Output a compact single-line summary]' \
+		'(-C --compat -t --table -l --list -c --csv -j --json -1 --oneline -F --format)'{-F+,--format=}'[Select output format]:format:(default compat table list csv json oneline)' \
 		{-D+,--delimiter=}'[CSV field delimiter]:delimiter:("," ";" "\\t" tab)' \
 		'(-o --order)'{-o,--order}'[Sort records by field]:field:(s startup u uptime d downtime e end)' \
 		{-r,--reverse}'[Reverse output order (newest entries first)]' \

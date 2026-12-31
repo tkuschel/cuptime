@@ -18,7 +18,8 @@ static constexpr char DEFAULT_DB[] = "/var/lib/cuptime/cuptime.db";
 static constexpr char BOOT_ID_PATH[] = "/proc/sys/kernel/random/boot_id";
 static constexpr char PROC_STAT_PATH[] = "/proc/stat";
 
-static constexpr int DEFAULT_DECIMALS = 2;
+static constexpr int DEFAULT_DECIMALS = 3;
+static constexpr int COMPAT_DECIMALS = 2;
 static constexpr int MAX_DECIMALS = 12;
 static constexpr size_t BOOTID_LEN = 40;
 static constexpr size_t KERNEL_LEN = 256;
@@ -30,6 +31,7 @@ enum output_format {
 	FORMAT_LIST,
 	FORMAT_CSV,
 	FORMAT_JSON,
+	FORMAT_ONELINE,
 };
 
 enum end_filter {
@@ -84,5 +86,6 @@ void display_table(const struct boot_record *recs, size_t count, const struct di
 void display_list(const struct boot_record *recs, size_t count, const struct display_options *opts);
 void display_csv(const struct boot_record *recs, size_t count, const struct display_options *opts);
 void display_json(const struct boot_record *recs, size_t count, const struct display_options *opts);
+void display_oneline(const struct boot_record *recs, size_t count, const struct display_options *opts);
 
 #endif

@@ -15,7 +15,7 @@ DICT_FILE   ?= $(firstword $(wildcard \
 	/usr/lib/python3/dist-packages/codespell_lib/data/dictionary.txt \
 	/usr/share/codespell/dictionary.txt))
 SHELLCHECK  ?= $(shell command -v shellcheck 2>/dev/null)
-SCRIPTS      = build-arch-local.sh tests/test_cuptime.sh
+SCRIPTS      = build-arch-local.sh release.sh tests/test_cuptime.sh
 
 CFLAGS  ?= -Os -flto -ffunction-sections -fdata-sections -fno-unwind-tables -fno-asynchronous-unwind-tables
 LDFLAGS ?= -flto -Wl,--gc-sections -Wl,--as-needed

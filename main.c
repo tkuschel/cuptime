@@ -27,7 +27,8 @@ static void print_help(const char *prog)
 	printf("  -l, --list               Print all boot records as a chronological list\n");
 	printf("  -c, --csv                Output all boot records as CSV (alias for --format csv)\n");
 	printf("  -j, --json               Output summary and boot records as JSON (alias for --format json)\n");
-	printf("  -F, --format <fmt>       Output format: default, compat, table, list, csv, json\n");
+	printf("  -1, --oneline            Output a compact single-line summary (alias for --format oneline)\n");
+	printf("  -F, --format <fmt>       Output format: default, compat, table, list, csv, json, oneline\n");
 	printf("  -D, --delimiter <char>   CSV field delimiter (default: ',', supports '\\t')\n");
 	printf("  -o, --order <field>      Sort records by: startup (s), uptime (u), downtime (d), end (e)\n");
 	printf("  -r, --reverse            Reverse output order (newest/lowest entries first)\n");
@@ -38,8 +39,8 @@ static void print_help(const char *prog)
 	printf("      --tsince <time>      Filter records starting at timestamp/date (e.g. -7d, 2026-12-01)\n");
 	printf("      --tuntil <time>      Filter records up to timestamp/date\n");
 	printf("      --end <status>       Filter by shutdown status: ok, bad, run\n");
-	printf("  -e, --dec <N>            Decimal places for percentages (0-%d, default: %d)\n",
-	       MAX_DECIMALS, DEFAULT_DECIMALS);
+	printf("  -e, --dec <N>            Decimal places for percentages (0-%d, default: %d, %d in compat)\n",
+	   MAX_DECIMALS, DEFAULT_DECIMALS, COMPAT_DECIMALS);
 	printf("  -s, --seconds            Display durations and timestamps as raw seconds\n");
 	printf("  -p, --power              Include active (running) and sleeping breakdown\n");
 	printf("  -k, --kernel             Include kernel information (sysname-release-machine)\n");
@@ -65,6 +66,8 @@ static bool parse_format(const char *arg, enum output_format *out_fmt)
 		*out_fmt = FORMAT_CSV;
 	else if (strcasecmp(arg, "json") == 0)
 		*out_fmt = FORMAT_JSON;
+	else if (strcasecmp(arg, "oneline") == 0)
+		*out_fmt = FORMAT_ONELINE;
 	else
 		return false;
 
@@ -404,6 +407,7 @@ int main(int argc, char **argv)
 	int format_count = 0;
 	size_t limit_n = 0;
 	bool has_limit = false;
+	bool has_decimals = false;
 	bool silent_mode = false;
 	bool graceful_mode = false;
 
@@ -419,6 +423,7 @@ int main(int argc, char **argv)
 		{"list",      no_argument,       nullptr, 'l'},
 		{"csv",       no_argument,       nullptr, 'c'},
 		{"json",      no_argument,       nullptr, 'j'},
+		{"oneline",   no_argument,       nullptr, '1'},
 		{"format",    required_argument, nullptr, 'F'},
 		{"delimiter", required_argument, nullptr, 'D'},
 		{"order",     required_argument, nullptr, 'o'},
@@ -447,7 +452,7 @@ int main(int argc, char **argv)
 
 	int opt, version_count = 0;
 
-	while ((opt = getopt_long(argc, argv, "CtlcjF:D:o:rn:e:spkbf:xgvh", long_opts, nullptr)) != -1) {
+	while ((opt = getopt_long(argc, argv, "Ctlcj1F:D:o:rn:e:spkbf:xgvh", long_opts, nullptr)) != -1) {
 		switch (opt) {
 		case 'C':
 			opts.format = FORMAT_COMPAT;
@@ -469,9 +474,13 @@ int main(int argc, char **argv)
 			opts.format = FORMAT_JSON;
 			format_count++;
 			break;
+		case '1':
+			opts.format = FORMAT_ONELINE;
+			format_count++;
+			break;
 		case 'F':
 			if (!parse_format(optarg, &opts.format)) {
-				fprintf(stderr, "Invalid format: %s (expected default, compat, table, list, csv, json)\n",
+				fprintf(stderr, "Invalid format: %s (expected default, compat, table, list, csv, json, oneline)\n",
 					optarg);
 				return 1;
 			}
@@ -556,6 +565,7 @@ int main(int argc, char **argv)
 				return 1;
 			}
 			opts.decimals = (int)val;
+			has_decimals = true;
 			break;
 		}
 		case 's':
@@ -596,9 +606,12 @@ int main(int argc, char **argv)
 	}
 
 	if (format_count > 1) {
-		fprintf(stderr, "Options -C, -t, -l, -c, -j, and -F/--format are mutually exclusive\n");
+		fprintf(stderr, "Options -C, -t, -l, -c, -j, -1, and -F/--format are mutually exclusive\n");
 		return 1;
 	}
+
+	if (!has_decimals && opts.format == FORMAT_COMPAT)
+		opts.decimals = COMPAT_DECIMALS;
 
 	if (since >= 0 && until >= 0 && since > until) {
 		fprintf(stderr, "--since cannot be later than --until\n");
@@ -651,6 +664,9 @@ int main(int argc, char **argv)
 		break;
 	case FORMAT_JSON:
 		display_json(recs, count, &opts);
+		break;
+	case FORMAT_ONELINE:
+		display_oneline(recs, count, &opts);
 		break;
 	case FORMAT_DEFAULT:
 	default:

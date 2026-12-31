@@ -115,7 +115,8 @@ cuptime -t --end bad
 | `-l` | `--list` | Print all boot records as a detailed chronological list |
 | `-c` | `--csv` | Output all boot records as CSV (alias for `--format csv`) |
 | `-j` | `--json` | Output summary and boot records as JSON (alias for `--format json`) |
-| `-F <fmt>` | `--format <fmt>` | Output format: `default`, `compat`, `table`, `list`, `csv`, `json` |
+| `-1` | `--oneline` | Output a compact single-line summary (alias for `--format oneline`) |
+| `-F <fmt>` | `--format <fmt>` | Output format: `default`, `compat`, `table`, `list`, `csv`, `json`, `oneline` |
 | `-D <char>` | `--delimiter <char>` | CSV field delimiter (default: `,`, supports `\t`) |
 | `-o` | `--order <field>` | Sort boot records by `startup` (`s`, default), `uptime` (`u`), `downtime` (`d`), or `end` (`e`) |
 | `-r` | `--reverse` | Reverse output order (newest entries first) |
@@ -124,7 +125,7 @@ cuptime -t --end bad
 | | `--since <time>` | Filter records starting at Unix timestamp, ISO date (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`), or relative offset (`7d`, `2w`, `6M`, `1y`, `24h`) (alias: `--tsince`) |
 | | `--until <time>` | Filter records up to Unix timestamp, ISO date, or relative offset (alias: `--tuntil`) |
 | | `--end <status>` | Filter by shutdown status: `ok`, `bad`, or `run` |
-| `-e <N>` | `--dec <N>` | Set decimal precision for percentages (`0`–`12`, default: `2`) |
+| `-e <N>` | `--dec <N>` | Set decimal precision for percentages (`0`–`12`, default: `3`, `2` in compat mode) |
 | `-s` | `--seconds` | Display all durations and timestamps as raw Unix seconds |
 | `-p` | `--power` | Include active (`running`) and `sleeping` time breakdown |
 | `-k` | `--kernel` | Include kernel information (`sysname-release-machine`) |

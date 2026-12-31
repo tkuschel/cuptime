@@ -1,6 +1,8 @@
 #!/bin/bash
+# SPDX-License-Identifier: MIT
 set -euo pipefail
 
+RELEASE_BRANCH="master"
 DRY_RUN=false
 VERSION=""
 
@@ -47,7 +49,7 @@ fi
 if [[ "$DRY_RUN" == false ]]; then
 	if ! command -v gh >/dev/null 2>&1; then
 		echo "Error: 'gh' (GitHub CLI) is not installed."
-		read -p "Do you want to install it now (sudo pacman -S github-cli)? [y/N] " answer
+		read -r -p "Do you want to install it now (sudo pacman -S github-cli)? [y/N] " answer
 		if [[ "$answer" =~ ^[yY]$ ]]; then
 			sudo pacman -S --needed github-cli
 		else
@@ -58,7 +60,7 @@ if [[ "$DRY_RUN" == false ]]; then
 
 	if ! gh auth status >/dev/null 2>&1; then
 		echo "Error: You are not logged in to GitHub."
-		read -p "Do you want to log in now (gh auth login)? [y/N] " login_answer
+		read -r -p "Do you want to log in now (gh auth login)? [y/N] " login_answer
 		if [[ "$login_answer" =~ ^[yY]$ ]]; then
 			gh auth login
 		else
@@ -67,9 +69,9 @@ if [[ "$DRY_RUN" == false ]]; then
 		fi
 	fi
 
-	# 1. Ensure we are on master, working tree is clean, and tag does not exist yet
-	if [[ "$CURRENT_BRANCH" != "master" ]]; then
-		echo "Error: Releases must be run from 'master' (currently on '${CURRENT_BRANCH}')."
+	# 1. Ensure we are on ${RELEASE_BRANCH} i.e. master, working tree is clean, and tag does not exist yet
+	if [[ "$CURRENT_BRANCH" != "${RELEASE_BRANCH}" ]]; then
+		echo "Error: Releases must be run from '${RELEASE_BRANCH}' (currently on '${CURRENT_BRANCH}')."
 		exit 1
 	fi
 
@@ -156,18 +158,19 @@ else
 	git tag -a "${TAG}" -m "Release ${TAG}"
 fi
 
-# 6. Push master and tag, create GitHub Release, then clean up temporary tarball
+# 6. Push ${RELEASE_BRANCH} (i.e. master) and tag, create GitHub Release, then clean up temporary tarball
 if [[ "$DRY_RUN" == true ]]; then
-	echo "[dry-run] Would run: git push origin master"
+	echo "[dry-run] Would run: git push origin ${RELEASE_BRANCH}"
 	echo "[dry-run] Would run: git push origin \"${TAG}\""
-	echo "[dry-run] Would run: gh release create \"${TAG}\" \"arch/cuptime-${VERSION}.tar.gz\" --target master --title \"Release ${TAG}\" --generate-notes"
+	echo "[dry-run] Would run: gh release create \"${TAG}\" \"arch/cuptime-${VERSION}.tar.gz\" --target ${RELEASE_BRANCH} --title \"Release ${TAG}\" --generate-notes"
 	echo "==> Dry-run completed successfully. Nothing was changed."
 else
-	echo "==> Pushing master and tag ${TAG} to GitHub..."
-	git push origin master
+	echo "==> Pushing ${RELEASE_BRANCH} and tag ${TAG} to GitHub..."
+	git push origin "${RELEASE_BRANCH}"
 	git push origin "${TAG}"
 
 	gh release create "${TAG}" "arch/cuptime-${VERSION}.tar.gz" \
+		--target "${RELEASE_BRANCH}" \
 		--title "Release ${TAG}" \
 		--generate-notes
 

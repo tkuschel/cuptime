@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: MIT
 set -euo pipefail
 
 ORIG_PKGVER=$(grep -E '^pkgver=' arch/PKGBUILD | cut -d= -f2)
@@ -57,5 +58,5 @@ sed -i -E "s/^pkgver=.*/pkgver=${DEV_PKGVER}/" arch/PKGBUILD
 
 (
 	cd arch
-	makepkg -si --skipchecksums
+	BUILD_INFO="${DEV_PKGVER}" makepkg -si --skipchecksums
 )

@@ -10,7 +10,7 @@ _cuptime()
 
 	case "$prev" in
 		-F|--format)
-			COMPREPLY=($(compgen -W "default compat table list csv json" -- "$cur"))
+			COMPREPLY=($(compgen -W "default compat table list csv json oneline" -- "$cur"))
 			return
 			;;
 		-D|--delimiter)
@@ -55,7 +55,7 @@ _cuptime()
 	fi
 
 	if [[ "$cur" == -* ]]; then
-		local opts="-C --compat -t --table -l --list -c --csv -j --json -F --format -D --delimiter -o --order -r --reverse -n --limit --color --since --until --end -e --dec -s --seconds -p --power -k --kernel -b --bootid -f --file -x --silent -g --graceful -v --version -h --help"
+		local opts="-C --compat -t --table -l --list -c --csv -j --json -1 --oneline -F --format -D --delimiter -o --order -r --reverse -n --limit --color --since --until --end -e --dec -s --seconds -p --power -k --kernel -b --bootid -f --file -x --silent -g --graceful -v --version -h --help"
 		COMPREPLY=($(compgen -W "$opts" -- "$cur"))
 	fi
 } &&

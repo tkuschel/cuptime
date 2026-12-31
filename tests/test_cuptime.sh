@@ -105,6 +105,11 @@ run "$BIN" -h >/dev/null
 OUT_COMPACT=$(run "$BIN" -f "$DB" --color=never)
 assert_contains "$OUT_COMPACT" "Startups:  4 (2 ok, 1 bad)" "compact summary counts"
 
+OUT_ONELINE=$(run "$BIN" -1 -f "$DB" --color=never)
+[[ $(wc -l <<< "$OUT_ONELINE") -eq 1 ]]
+assert_contains "$OUT_ONELINE" "up " "oneline prefix"
+assert_contains "$OUT_ONELINE" "| 4 boots (2 ok, 1 bad)" "oneline summary"
+
 OUT_COMPAT=$(run "$BIN" -C -f "$DB" --color=never)
 assert_contains "$OUT_COMPAT" "System startups:      4" "compat startups"
 assert_contains "$OUT_COMPAT" "System shutdowns:     2 ok  +  1 bad" "compat shutdowns"
@@ -225,9 +230,20 @@ assert_contains "$OUT_DEC0" "%" "decimals 0 output"
 OUT_DEC4=$(run "$BIN" -e 4 -f "$DB" --color=never)
 assert_contains "$OUT_DEC4" "." "decimals 4 output"
 
+step "Testing default decimal precision (3 default, 2 in compat)..."
+OUT_DEF_PCT=$(run "$BIN" -1 -f "$DB" --color=never)
+grep -Eq 'total [0-9]+\.[0-9]{3}%' <<< "$OUT_DEF_PCT"
+
+OUT_COMPAT_PCT=$(run "$BIN" -C -f "$DB" --color=never)
+grep -Eq 'System uptime: +[0-9]+\.[0-9]{2}%' <<< "$OUT_COMPAT_PCT"
+
+OUT_COMPAT_OVERRIDE=$(run "$BIN" -C -e 4 -f "$DB" --color=never)
+grep -Eq 'System uptime: +[0-9]+\.[0-9]{4}%' <<< "$OUT_COMPAT_OVERRIDE"
+
 step "Testing invalid option handling..."
 assert_fails "invalid order" "$BIN" -f "$DB" -o invalid
 assert_fails "mutually exclusive formats" "$BIN" -f "$DB" -t -l
+assert_fails "mutually exclusive formats 2" "$BIN" -f "$DB" -1 -j
 assert_fails "since after until" "$BIN" -f "$DB" --since 1h --until 7d
 assert_fails "negative limit" "$BIN" -f "$DB" -n 0
 assert_fails "unknown flag" "$BIN" -f "$DB" --unknown-flag
