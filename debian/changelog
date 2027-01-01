@@ -1,3 +1,9 @@
+cuptime (1.7.1) unstable; urgency=medium
+
+  * Release 1.7.1.
+
+ -- Thomas Kuschel <oe1tkt@gmail.com>  Fri, 01 Jan 2027 15:50:34 +0100
+
 cuptime (1.7.0) unstable; urgency=medium
 
   * Release 1.7.0.
