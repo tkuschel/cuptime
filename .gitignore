@@ -37,3 +37,7 @@
 *.deb
 /dist/
 /debian/copyright
+
+# Nix build results
+/result
+/result-*
