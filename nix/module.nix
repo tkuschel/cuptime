@@ -17,25 +17,24 @@ in
       defaultText = lib.literalMD "`cuptime` from this flake, built with the system's `pkgs`";
       description = "The cuptime package to use.";
     };
+    # The defaults are the values of systemd/cuptime.timer
     timer = {
       onCalendar = lib.mkOption {
-        type = with lib.types; nullOr (either nonEmptyStr (nonEmptyListOf nonEmptyStr));
-        default = null;
+        type = with lib.types; either nonEmptyStr (nonEmptyListOf nonEmptyStr);
+        default = "*:0/5";
         example = "hourly";
         description = ''
           When to sync the database, as one or more calendar events, see
-          {manpage}`systemd.time(7)`. This replaces the schedule of the packaged
-          `cuptime.timer`; `null` keeps it.
+          {manpage}`systemd.time(7)`.
         '';
       };
       accuracySec = lib.mkOption {
-        type = with lib.types; nullOr nonEmptyStr;
-        default = null;
+        type = lib.types.nonEmptyStr;
+        default = "15s";
         example = "1min";
         description = ''
           How much the sync may be delayed, see `AccuracySec=` in
-          {manpage}`systemd.timer(5)`. `null` keeps the value of the packaged
-          `cuptime.timer`.
+          {manpage}`systemd.timer(5)`.
         '';
       };
     };
@@ -57,16 +56,11 @@ in
     systemd.services.cuptime.wantedBy = [ "multi-user.target" ];
     systemd.timers.cuptime = {
       wantedBy = [ "timers.target" ];
-      # Only what is set here ends up in the drop-in for the packaged timer
-      timerConfig = lib.mkMerge [
-        (lib.mkIf (cfg.timer.onCalendar != null) {
-          # OnCalendar= adds up, the empty string clears the packaged schedule
-          OnCalendar = [ "" ] ++ lib.toList cfg.timer.onCalendar;
-        })
-        (lib.mkIf (cfg.timer.accuracySec != null) {
-          AccuracySec = cfg.timer.accuracySec;
-        })
-      ];
+      timerConfig = {
+        # OnCalendar= adds up, the empty string clears the packaged schedule
+        OnCalendar = [ "" ] ++ lib.toList cfg.timer.onCalendar;
+        AccuracySec = cfg.timer.accuracySec;
+      };
     };
   };
 }
