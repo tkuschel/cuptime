@@ -20,5 +20,7 @@
       packages = {
         cuptime = pkgs: pkgs.default;
       };
+      nixosModule = ./nix/module.nix;
+      checks.nixos-module = pkgs: pkgs.callPackage ./nix/test.nix { };
     };
 }

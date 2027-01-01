@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: MIT
+{ testers }:
+testers.runNixOSTest {
+  name = "cuptime";
+
+  nodes.machine = {
+    imports = [ ./module.nix ];
+    services.cuptime.enable = true;
+    users.users.alice.isNormalUser = true;
+  };
+
+  testScript = ''
+    import json
+
+
+    def summary():
+        # any user can read the database
+        return json.loads(machine.succeed("su - alice -c 'cuptime -j -s'"))["summary"]
+
+
+    def check(startups, ok, bad):
+        machine.wait_for_unit("multi-user.target")
+        machine.wait_for_unit("cuptime.service")
+        machine.wait_for_unit("cuptime.timer")
+        s = summary()
+        actual = (s["startups"], s["ok_shutdowns"], s["bad_shutdowns"])
+        assert actual == (startups, ok, bad), f"unexpected summary: {s}"
+
+
+    with subtest("first boot is recorded"):
+        check(1, 0, 0)
+        machine.succeed("test \"$(stat -c %U:%G:%a /var/lib/cuptime/cuptime.db)\" = cuptime:cuptime:644")
+
+    with subtest("timer runs the sync service"):
+        machine.succeed("systemctl show -P Triggers cuptime.timer | grep -Fx cuptime-sync.service")
+        machine.succeed("systemctl start cuptime-sync.service")
+
+    with subtest("restarting the service keeps the boot running"):
+        machine.succeed("systemctl restart cuptime.service")
+        check(1, 0, 0)
+
+    with subtest("clean shutdown is recorded as ok"):
+        machine.shutdown()
+        machine.start()
+        check(2, 1, 0)
+
+    with subtest("crash is recorded as bad"):
+        machine.crash()
+        machine.start()
+        check(3, 1, 1)
+  '';
+}

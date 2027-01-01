@@ -185,6 +185,27 @@ Enable and start the `systemd` units:
 sudo systemctl enable --now cuptime.service cuptime.timer
 ```
 
+### NixOS (flake)
+Add the flake as an input and import its module:
+```nix
+{
+  inputs.cuptime.url = "github:tkuschel/cuptime";
+
+  outputs = { nixpkgs, cuptime, ... }: {
+    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
+      modules = [
+        ./configuration.nix
+        cuptime.nixosModules.default
+        { services.cuptime.enable = true; }
+      ];
+    };
+  };
+}
+```
+This installs `cuptime`, creates the `cuptime` system user, and enables the `systemd` units. The database is stored in `/var/lib/cuptime`.
+
+To only run `cuptime` without installing it, use `nix run github:tkuschel/cuptime`.
+
 ### Build from Source
 ```bash
 make
