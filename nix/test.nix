@@ -7,10 +7,20 @@ testers.runNixOSTest {
     imports = [ ./module.nix ];
     services.cuptime.enable = true;
     users.users.alice.isNormalUser = true;
+
+    system.switch.enable = true;
+    specialisation.timer.configuration.services.cuptime.timer = {
+      onCalendar = [
+        "hourly"
+        "*-*-* 12:34:00"
+      ];
+      accuracySec = "1min";
+    };
   };
 
   testScript = ''
     import json
+    import re
 
 
     def summary():
@@ -27,6 +37,12 @@ testers.runNixOSTest {
         assert actual == (startups, ok, bad), f"unexpected summary: {s}"
 
 
+    def timer():
+        calendar = machine.succeed("systemctl show -P TimersCalendar cuptime.timer")
+        accuracy = machine.succeed("systemctl show -P AccuracyUSec cuptime.timer")
+        return sorted(re.findall(r"OnCalendar=(.*?) ;", calendar)), accuracy.strip()
+
+
     with subtest("first boot is recorded"):
         check(1, 0, 0)
         machine.succeed("test \"$(stat -c %U:%G:%a /var/lib/cuptime/cuptime.db)\" = cuptime:cuptime:644")
@@ -34,6 +50,14 @@ testers.runNixOSTest {
     with subtest("timer runs the sync service"):
         machine.succeed("systemctl show -P Triggers cuptime.timer | grep -Fx cuptime-sync.service")
         machine.succeed("systemctl start cuptime-sync.service")
+
+    with subtest("timer options replace the packaged schedule"):
+        t = timer()
+        assert t == (["*-*-* *:00/5:00"], "15s"), f"unexpected packaged timer: {t}"
+        machine.succeed("/run/booted-system/specialisation/timer/bin/switch-to-configuration test")
+        machine.wait_for_unit("cuptime.timer")
+        t = timer()
+        assert t == (["*-*-* *:00:00", "*-*-* 12:34:00"], "1min"), f"unexpected timer: {t}"
 
     with subtest("restarting the service keeps the boot running"):
         machine.succeed("systemctl restart cuptime.service")
