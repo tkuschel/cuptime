@@ -293,9 +293,8 @@ jobs:
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
-
-      - name: Setup Nix binary cache
-        uses: DeterminateSystems/magic-nix-cache-action@main
+        with:
+          determinate: false
 
       - name: Run Nix flake check (build, unit tests & NixOS VM test)
         run: nix flake check --print-build-logs
