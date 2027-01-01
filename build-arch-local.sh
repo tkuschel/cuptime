@@ -42,17 +42,20 @@ make clean
 rm -rf arch/src arch/pkg arch/*.tar.* arch/*.pkg.tar.*
 
 tar --exclude='./arch/src' \
-    --exclude='./arch/pkg' \
-    --exclude='./arch/*.tar.*' \
-    --exclude='./debian' \
-    --exclude='./dist' \
-    --exclude='./*.deb' \
-    --exclude='./.git' \
-    --exclude='./.gitea' \
-    --exclude='./.github' \
-    --exclude='./.vscode' \
-    --transform "s,^\.,cuptime-${DEV_PKGVER}," \
-    -czf "arch/cuptime-${DEV_PKGVER}.tar.gz" .
+	--exclude='./arch/pkg' \
+	--exclude='./arch/*.tar.*' \
+	--exclude='./debian' \
+	--exclude='./dist' \
+	--exclude='./*.deb' \
+	--exclude='./nix' \
+	--exclude='./flake.nix' \
+	--exclude='./flake.lock' \
+	--exclude='./.git' \
+	--exclude='./.gitea' \
+	--exclude='./.github' \
+	--exclude='./.vscode' \
+	--transform "s,^\.,cuptime-${DEV_PKGVER}," \
+	-czf "arch/cuptime-${DEV_PKGVER}.tar.gz" .
 
 sed -i -E "s/^pkgver=.*/pkgver=${DEV_PKGVER}/" arch/PKGBUILD
 
