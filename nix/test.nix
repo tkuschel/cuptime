@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: MIT
-{ testers }:
+{ sqlite, testers }:
 testers.runNixOSTest {
   name = "cuptime";
 
   nodes.machine = {
     imports = [ ./module.nix ];
+    environment.systemPackages = [ sqlite ];
     services.cuptime.enable = true;
     users.users.alice.isNormalUser = true;
 
@@ -70,7 +71,16 @@ testers.runNixOSTest {
           assert t == (["*-*-* *:00:00", "*-*-* 12:34:00"], "1min"), f"unexpected timer: {t}"
 
       with subtest("restarting the service keeps the boot running"):
+          # A scheduled sync could clear a stale graceful marker before we read it.
+          machine.succeed("systemctl stop cuptime.timer cuptime-sync.service")
           machine.succeed("systemctl restart cuptime.service")
+          # The CLI always reports the live boot as running, even if endst is still 1.
+          boot_id = machine.succeed("cat /proc/sys/kernel/random/boot_id").strip()
+          stored = machine.succeed(
+              "sqlite3 -readonly /var/lib/cuptime/cuptime.db 'SELECT bootid, endst FROM tuptime'"
+          ).strip()
+          assert stored == f"{boot_id}|-1", f"unexpected stored boot after restart: {stored!r}"
+          machine.succeed("systemctl start cuptime.timer")
           check(1, 0, 0)
 
       with subtest("clean shutdown is recorded as ok"):
